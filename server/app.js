@@ -1,9 +1,10 @@
+import { assignAwards } from "./assignment.js";
 import express from "express";
 import { passwordStorage } from "./password-storage.js";
 import { join } from "node:path";
 import { listProfiles, profileDirectory as defaultProfileDirectory } from "./profiles.js";
 import { rateLimit } from "express-rate-limit";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { transaction } from "./db.js";
 import { hashPassword, verifyPassword } from "./password.js";
@@ -63,12 +64,7 @@ export function allowedOrigin(origin, host, configured) {
   }
 }
 async function editableCatalog(client) {
-  const {
-    rows: [event],
-  } = await client.query(
-    "SELECT voting_open FROM event_settings WHERE id = 1 FOR UPDATE",
-  );
-  requireValue(!event.voting_open, "Сначала закрой голосование.", 409);
+  await client.query("SELECT id FROM event_settings WHERE id = 1 FOR UPDATE");
   const votes = await client.query("SELECT 1 FROM votes LIMIT 1");
   requireValue(
     !votes.rowCount,
@@ -203,9 +199,6 @@ export async function createApp(
     req.user ? next() : next(new HttpError(401, "Сначала войди в аккаунт.")),
   );
   app.get("/api/state", async (req, res) => {
-    const {
-      rows: [event],
-    } = await pool.query("SELECT voting_open FROM event_settings WHERE id = 1");
     const { rows: nominations } = await pool.query(
       `SELECT n.*, (SELECT COALESCE(json_agg(json_build_object('id', u.id, 'name', u.name, 'avatar', u.avatar) ORDER BY u.id), '[]') FROM users u WHERE u.role = 'voter') AS candidates FROM nominations n ORDER BY n.id`,
     );
@@ -215,7 +208,7 @@ export async function createApp(
     );
     res.json({
       user: publicUser(req.user),
-      votingOpen: event.voting_open,
+      votingOpen: true,
       nominations,
       votes,
     });
@@ -229,12 +222,7 @@ export async function createApp(
     const nominationId = id(req.body.nominationId),
       candidateId = id(req.body.candidateId);
     await transaction(pool, async (client) => {
-      const {
-        rows: [event],
-      } = await client.query(
-        "SELECT voting_open FROM event_settings WHERE id = 1 FOR UPDATE",
-      );
-      requireValue(event.voting_open, "Голосование закрыто.", 409);
+      await client.query("SELECT id FROM event_settings WHERE id = 1 FOR UPDATE");
       const {
         rows: [current],
       } = await client.query(
@@ -393,34 +381,48 @@ export async function createApp(
     });
     res.json({ ok: true });
   });
-  app.put("/api/admin/voting", async (req, res) => {
-    requireValue(
-      typeof req.body.open === "boolean",
-      "Укажи статус голосования.",
-    );
-    await transaction(pool, async (client) => {
-      await client.query(
-        "SELECT id FROM event_settings WHERE id = 1 FOR UPDATE",
-      );
-      if (req.body.open) {
-        const {
-          rows: [state],
-        } = await client.query(
-          "SELECT (SELECT count(*)::int FROM nominations) AS total, (SELECT count(*)::int FROM users WHERE role = 'voter') AS participants",
-        );
-        requireValue(
-          state.total > 0 && state.participants >= 2,
-          "Добавь номинации и минимум двух участников.",
-          409,
-        );
+  async function ceremonySnapshot(rehearsal = false) {
+    return transaction(pool, async client => {
+      await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const { rows: nominations } = await client.query("SELECT id, title, description FROM nominations ORDER BY id");
+      const { rows: participants } = await client.query("SELECT id, name, avatar FROM users WHERE role = 'voter' ORDER BY id");
+      requireValue(nominations.length > 0 && nominations.length <= 15,
+        "Для награждения нужны от 1 до 15 номинаций.", 409);
+      let demoParticipants = false;
+      if (rehearsal && participants.length < nominations.length) {
+        demoParticipants = true;
+        const profiles = await listProfiles(profileDirectory);
+        const usedPhotos = new Set(participants.map(person => person.avatar));
+        const available = profiles.filter(photo => !usedPhotos.has(photo));
+        let index = 0;
+        while (participants.length < nominations.length) {
+          const photo = available[index];
+          participants.push({ id: -index-1, name: photo ? photo.replace(/\.[^.]+$/, "") : `Участник ${index+1}`, avatar: photo || null });
+          index++;
+        }
       }
-      await client.query(
-        "UPDATE event_settings SET voting_open = $1 WHERE id = 1",
-        [req.body.open],
-      );
+      requireValue(participants.length >= nominations.length,
+        "Для награждения нужно не меньше участников, чем номинаций: одна награда на человека.", 409);
+      let results;
+      if (rehearsal) {
+        results = nominations.flatMap(nomination => {
+          const votes = Array(participants.length).fill(0);
+          for (let i = 0; i < participants.length; i++) votes[randomInt(participants.length)]++;
+          return participants.map((person, i) => ({ nomination_id: nomination.id, candidate_id: person.id, name: person.name, avatar: person.avatar, votes: votes[i] }));
+        });
+      } else {
+        ({ rows: results } = await client.query(
+          `SELECT n.id AS nomination_id, u.id AS candidate_id, u.name, u.avatar, count(v.user_id)::int AS votes FROM nominations n CROSS JOIN users u LEFT JOIN votes v ON v.candidate_id = u.id AND v.nomination_id = n.id WHERE u.role = 'voter' GROUP BY n.id, u.id ORDER BY n.id, votes DESC, u.id`
+        ));
+      }
+      const castVotes = results.reduce((sum, row) => sum + row.votes, 0);
+      return { ...assignAwards(nominations, participants, results), nominations, participants, results,
+        capturedAt: new Date().toISOString(), complete: castVotes === nominations.length * participants.length,
+        simulation: rehearsal, demoParticipants };
     });
-    res.json({ ok: true });
-  });
+  }
+  app.get("/api/admin/ceremony", async (_req, res) => res.json(await ceremonySnapshot()));
+  app.post("/api/admin/rehearsal", async (_req, res) => res.json(await ceremonySnapshot(true)));
   app.get("/api/admin/results", async (_req, res) => {
     const { rows } = await pool.query(
       `SELECT n.id AS nomination_id, u.id AS candidate_id, u.name, u.avatar, count(v.user_id)::int AS votes FROM nominations n CROSS JOIN users u LEFT JOIN votes v ON v.candidate_id = u.id AND v.nomination_id = n.id WHERE u.role = 'voter' GROUP BY n.id, u.id ORDER BY n.id, votes DESC, u.id`,

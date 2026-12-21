@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Avatar, profileUrl } from "./Avatar.jsx";
+import { Avatar, profileUrl, profileCropStyle } from "./Avatar.jsx";
 
 export function ProfilePicker({ user, busy, onClose, onSave }) {
   const dialog = useRef(null);
@@ -32,7 +32,7 @@ export function ProfilePicker({ user, busy, onClose, onSave }) {
       : photos.length === 0 ? <p className="empty-profiles">Пока нет фотографий для выбора.</p>
       : <div className="profile-photo-grid">{photos.map(filename => <button type="button" key={filename} disabled={busy}
         className="profile-photo-option" aria-pressed={user.avatar === filename} onClick={() => save(filename)}>
-        <img src={profileUrl(filename)} alt="" loading="lazy" />
+        <div className="profile-photo-frame"><img src={profileUrl(filename)} style={profileCropStyle(filename)} alt="" loading="lazy" /></div>
         <span>{filename.replace(/\.[^.]+$/, "")}</span>
         {user.avatar === filename && <b aria-label="Текущее фото">✓</b>}
       </button>)}</div>}

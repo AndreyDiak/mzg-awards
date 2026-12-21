@@ -1,3 +1,5 @@
+import { WinnerPreview } from "./WinnerPreview.jsx";
+import { Ceremony } from "./Ceremony.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -107,6 +109,8 @@ function App() {
   const [tab, setTab] = useState("nominations");
   const [users, setUsers] = useState([]);
   const [results, setResults] = useState([]);
+  const [ceremony, setCeremony] = useState(null);
+  const [winnerPreview, setWinnerPreview] = useState(null);
   const [pendingVote, setPendingVote] = useState(null);
   const [creatingUser, setCreatingUser] = useState(false);
   useEffect(() => {
@@ -288,7 +292,7 @@ function App() {
                         "Участники",
                         users.filter((user) => user.role !== "root").length,
                       ],
-                      ["results", "Результаты", null],
+                      ["awards", "Награждение", null],
                     ].map(([key, title, count]) => (
                       <button
                         key={key}
@@ -301,27 +305,6 @@ function App() {
                       </button>
                     ))}
                   </nav>
-                  <button
-                    disabled={busy}
-                    className={state.votingOpen ? "secondary" : ""}
-                    onClick={() =>
-                      run(
-                        () =>
-                          api(
-                            "/admin/voting",
-                            { open: !state.votingOpen },
-                            "PUT",
-                          ),
-                        state.votingOpen
-                          ? "Голосование закрыто."
-                          : "Голосование открыто.",
-                      )
-                    }
-                  >
-                    {state.votingOpen
-                      ? "Закрыть голосование"
-                      : "Открыть голосование"}
-                  </button>
                 </div>
                 {tab === "users" && (
                     <section className="panel team-panel">
@@ -406,7 +389,7 @@ function App() {
                             rows={3}
                           />
                         </label>
-                        <button disabled={busy || state.votingOpen}>
+                        <button disabled={busy}>
                           Добавить номинацию
                         </button>
                       </form>
@@ -432,7 +415,7 @@ function App() {
                               </span>
                               <button
                                 className="text-button danger"
-                                disabled={busy || state.votingOpen}
+                                disabled={busy}
                                 onClick={() => {
                                   if (
                                     window.confirm(
@@ -464,52 +447,22 @@ function App() {
                     </section>
                   </div>
                 )}
-                {tab === "results" && (
-                  <section>
-                    <div className="results-heading">
-                      <p>
-                        Промежуточный подсчёт доступен только организатору. При
-                        равенстве голосов кандидаты делят место.
-                      </p>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          run(async () => {}, "Результаты обновлены.")
-                        }
-                      >
-                        Обновить
-                      </button>
+                {tab === "awards" && (
+                  <section className="panel ceremony-launch">
+                    <span className="eyebrow">МОЗГООСКАР · НАГРАЖДЕНИЕ</span>
+                    <h2>У каждого — свой момент.</h2>
+                    <div className="ceremony-launch-actions">
+                      <button className="secondary" disabled={busy || !state.nominations.length} onClick={() => run(async () => {
+                        setCeremony(await api("/admin/rehearsal", {}, "POST"));
+                      })}>Тестовое награждение</button>
+                      <button className="secondary" disabled={busy || !state.nominations.length} onClick={() => run(async () => {
+                        setWinnerPreview(await api("/admin/ceremony"));
+                      })}>Проверить победителей</button>
+                      <button disabled={busy || !state.nominations.length} onClick={() => run(async () => {
+                        setCeremony(await api("/admin/ceremony"));
+                      })}>Начать награждение</button>
                     </div>
-                    {state.nominations.length === 0 ? (
-                      <div className="panel">
-                        <Empty title="Интрига ещё впереди">
-                          После добавления номинаций здесь появятся результаты.
-                        </Empty>
-                      </div>
-                    ) : (
-                      <div className="results-grid">
-                        {state.nominations.map((nomination) => (
-                          <article className="panel" key={nomination.id}>
-                            <h2>{nomination.title}</h2>
-                            <ol className="results-list">
-                              {results
-                                .filter(
-                                  (row) => row.nomination_id === nomination.id,
-                                )
-                                .map((row) => (
-                                  <li key={row.candidate_id}>
-                                    <span className="result-person"><Avatar person={row} /><span>{row.name}</span></span>
-                                    <strong>
-                                      {row.votes} <small>гол.</small>
-                                    </strong>
-                                  </li>
-                                ))}
-                            </ol>
-                          </article>
-                        ))}
-                      </div>
-                    )}
+                    <p className="help">Тестовый показ использует случайные голоса. Официальный — реальные результаты на момент запуска.</p>
                   </section>
                 )}
               </>
@@ -552,6 +505,8 @@ function App() {
           setCreatingUser(false);
           await run(async () => {}, "Участник добавлен.");
         }} />}
+      {winnerPreview && state?.user.role === "root" && <WinnerPreview data={winnerPreview} onClose={() => setWinnerPreview(null)} />}
+      {ceremony && state?.user.role === "root" && <Ceremony data={ceremony} onClose={() => setCeremony(null)} />}
       {avatarUser && <ProfilePicker user={avatarUser} busy={busy} onClose={() => setAvatarUser(null)}
         onSave={async avatar => {
           setBusy(true);

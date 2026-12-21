@@ -74,8 +74,23 @@ test("полный цикл премии с реальным PostgreSQL", async 
   );
   const rootCookie = await login("ROOT", config.rootPassword);
   const initialState = (await request("/state", { cookie: rootCookie })).body;
+  assert.equal((await request("/admin/ceremony")).status, 401);
+  assert.equal((await request("/admin/ceremony", { cookie: rootCookie })).status, 409);
+  const demo = await request("/admin/rehearsal", { cookie: rootCookie, method: "POST", body: {} });
+  assert.equal(demo.status, 200);
+  assert.equal(demo.body.simulation, true);
+  assert.equal(demo.body.demoParticipants, true);
+  assert.equal(demo.body.awards.length, 15);
+  assert.equal(new Set(demo.body.awards.map(award => award.userId)).size, 15);
+  assert.equal(demo.body.results.reduce((sum, row) => sum + row.votes, 0), 225);
+  assert.equal((await pool.query("SELECT count(*)::int AS total FROM users")).rows[0].total, 1);
+  assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 0);
+
   const rootUser = initialState.user;
-  assert.equal(initialState.votingOpen, false);
+  assert.equal((await request("/admin/voting", {
+    cookie: rootCookie, method: "PUT", body: { open: false },
+  })).status, 404);
+  assert.equal(initialState.votingOpen, true);
   assert.deepEqual(
     initialState.nominations.map((nomination) => nomination.title),
     [
@@ -133,16 +148,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
     (await request("/admin/users", { cookie: rootCookie })).body.length,
     1,
   );
-  assert.equal(
-    (
-      await request("/admin/voting", {
-        cookie: rootCookie,
-        method: "PUT",
-        body: { open: true },
-      })
-    ).status,
-    409,
-  );
+
   assert.equal(
     (
       await request("/admin/users", {
@@ -235,26 +241,8 @@ test("полный цикл премии с реальным PostgreSQL", async 
   const refreshed = (await request("/state", { cookie: rootCookie })).body;
   assert.ok(refreshed.nominations.every(item => item.candidates.some(person => person.id === third.id)));
   const vote = { nominationId: nomination.id, candidateId: firstCandidate.id };
-  assert.equal(
-    (
-      await request("/votes", {
-        cookie: voterCookie,
-        method: "POST",
-        body: vote,
-      })
-    ).status,
-    409,
-  );
-  assert.equal(
-    (
-      await request("/admin/voting", {
-        cookie: rootCookie,
-        method: "PUT",
-        body: { open: true },
-      })
-    ).status,
-    200,
-  );
+
+
   assert.equal(
     (
       await request("/votes", {
@@ -274,16 +262,6 @@ test("полный цикл премии с реальным PostgreSQL", async 
       })
     ).status,
     404,
-  );
-  assert.equal(
-    (
-      await request(`/admin/nominations/${nomination.id}`, {
-        cookie: rootCookie,
-        method: "DELETE",
-        body: {},
-      })
-    ).status,
-    409,
   );
   const race = await Promise.all(
     [firstCandidate.id, secondCandidate.id].map((candidateId) =>
@@ -314,30 +292,29 @@ test("полный цикл премии с реальным PostgreSQL", async 
     .body;
   assert.equal(results.find((row) => row.nomination_id === nomination.id && row.candidate_id === selected).votes, 1);
   assert.ok(results.filter(row => row.nomination_id === otherNomination.id).every(row => row.votes === 0));
+  assert.equal((await request("/admin/ceremony", { cookie: voterCookie })).status, 403);
+  const snapshot = (await request("/admin/ceremony", { cookie: rootCookie })).body;
+  assert.equal(snapshot.awards.length, 2);
+  assert.equal(new Set(snapshot.awards.map(a => a.userId)).size, 2);
+  assert.equal(snapshot.totalScore, 1);
+  assert.equal(snapshot.complete, false);
+  assert.ok(Number.isFinite(Date.parse(snapshot.capturedAt)));
+  assert.ok(snapshot.participants.every(person => person.password_hash === undefined));
+  assert.deepEqual(snapshot.results, results);
+  assert.equal((await request("/admin/rehearsal", { cookie: voterCookie, method: "POST", body: {} })).status, 403);
+  const rehearsal = (await request("/admin/rehearsal", { cookie: rootCookie, method: "POST", body: {} })).body;
+  assert.equal(rehearsal.simulation, true);
+  assert.equal(rehearsal.demoParticipants, false);
+  assert.equal(rehearsal.results.reduce((sum, row) => sum + row.votes, 0), 6);
+  assert.deepEqual((await request("/admin/results", { cookie: rootCookie })).body, results);
+
+
   assert.equal((await request("/admin/users", {
     method: "POST", cookie: rootCookie,
     body: { login: "late", name: "Поздний", password: "test-voter-password-long" },
   })).status, 409);
-  assert.equal(
-    (
-      await request("/admin/voting", {
-        cookie: rootCookie,
-        method: "PUT",
-        body: { open: false },
-      })
-    ).status,
-    200,
-  );
-  assert.equal(
-    (
-      await request("/votes", {
-        cookie: secondCookie,
-        method: "POST",
-        body: vote,
-      })
-    ).status,
-    409,
-  );
+
+
   assert.equal(
     (
       await request(`/admin/nominations/${nomination.id}`, {
@@ -394,16 +371,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
     ).votes,
     1,
   );
-  assert.equal(
-    (
-      await request("/admin/voting", {
-        cookie: rootCookie,
-        method: "PUT",
-        body: { open: true },
-      })
-    ).status,
-    200,
-  );
+
   assert.equal(
     (
       await request("/votes", {

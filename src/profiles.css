@@ -23,3 +23,5 @@
   .header .account { margin-left: auto; }
   .profile-picker { padding: 20px; }
 }
+
+.profile-photo-frame { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; }
