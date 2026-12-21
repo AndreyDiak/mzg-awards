@@ -1,0 +1,42 @@
+name: mzg-awards-prod
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mzg_awards
+      POSTGRES_USER: mzg_awards
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Missing production password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U mzg_awards -d mzg_awards']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  app:
+    image: mzg-awards:${RELEASE_SHA:?Missing release}
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://mzg_awards:${POSTGRES_PASSWORD}@db:5432/mzg_awards
+      ROOT_LOGIN: root
+      ROOT_PASSWORD: ${ROOT_PASSWORD:?Missing root password}
+      PASSWORD_STORAGE_KEY: ${PASSWORD_STORAGE_KEY:?Missing storage key}
+      PORT: 3002
+      APP_ORIGIN: ${APP_ORIGIN:?Missing public origin}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      NODE_ENV: production
+    ports:
+      - '0.0.0.0:${AWARDS_PORT:-8081}:3002'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:3002/api/health").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+volumes:
+  postgres_data:
