@@ -1,0 +1,32 @@
+/* A film wall behind the festive decorations and page content. */
+.photo-atmosphere { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; background: #191627; }
+.cinema-panels { position: absolute; inset: -4%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; transform: rotate(-3deg) scale(1.05); }
+.cinema-panel { overflow: hidden; background: #100d18; }
+.memory-photo { position: relative; width: 100%; height: 100%; }
+.memory-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.72) sepia(.17) contrast(1.08); }
+.memory-photo-current { animation: film-reveal 1.8s ease-out both; }
+.cinema-panel .memory-photo { animation: film-drift 26s ease-in-out infinite alternate; }
+.cinema-panel.panel-1 .memory-photo { animation-direction: alternate-reverse; animation-duration: 29s; }
+.cinema-panel.panel-2 .memory-photo { animation-duration: 32s; }
+.cinema-shade { position: absolute; inset: 0; background: linear-gradient(90deg, #19162744, #191627ad 26%, #191627b8 74%, #19162755), linear-gradient(0deg, #191627b0, #30203911 54%, #19162766); }
+.cinema-perforations { position: absolute; top: 0; bottom: 0; width: 10px; opacity: .25; background: repeating-linear-gradient(to bottom, #f8e7c9 0 12px, transparent 12px 25px); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+.perforations-left { left: 13px; }
+.perforations-right { right: 13px; }
+.film-note { position: absolute; bottom: 22px; left: 34px; color: #ebd6b17d; font-size: 8px; letter-spacing: 3px; writing-mode: vertical-rl; transform: rotate(180deg); }
+.memory-grain { position: absolute; inset: 0; opacity: .045; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+.photo-atmosphere.is-paused .memory-photo { animation-play-state: paused; }
+@keyframes film-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes film-drift { from { transform: scale(1.03) translateY(-1%); } to { transform: scale(1.1) translateY(1%); } }
+@media (max-width: 700px) {
+  .cinema-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cinema-panel.panel-2 { display: none; }
+  .cinema-shade { background: linear-gradient(90deg, #191627a0, #191627cf 50%, #191627a0), linear-gradient(0deg, #191627dc, transparent 65%); }
+  .film-note { display: none; }
+  .cinema-perforations { width: 6px; opacity: .16; }
+  .perforations-left { left: 5px; }.perforations-right { right: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { .memory-photo-current, .cinema-panel .memory-photo { animation: none; } }
+
+/* Let the film remain visible through the organizer’s large panels. */
+.admin-workspace .panel { background: linear-gradient(140deg, #292337d6, #242032d9); }
+.admin-workspace .page-heading { background: linear-gradient(115deg, #30263fa6, #242032ad); }

@@ -1,0 +1,11 @@
+.nomination-leaders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 18px 0 0; margin: 20px 0 0; border-top: 1px solid #ffffff16; }
+.nomination-leaders li { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-width: 0; }
+.leader-portrait { position: relative; display: inline-flex; }
+.nomination-leaders .avatar { width: 58px; height: 58px; font-size: 23px; border: 2px solid #b2a1c6; }
+.nomination-leaders .leader-place-1 .avatar { border-color: #e8c98a; box-shadow: 0 0 18px #e8c98a20; }
+.leader-place { position: absolute; bottom: -3px; right: -5px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; background: #b7adcb; color: #242032; font-size: 11px; font-weight: 700; border: 2px solid #292337; }
+.leader-place-1 .leader-place { background: #e8c98a; }
+.leader-place-3 .leader-place { background: #d3a389; }
+.leader-name { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.nomination-leaders-empty { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #ffffff16; font-size: 12px; }
+@media (max-width: 400px) { .nomination-leaders { gap: 10px; }.nomination-leaders .avatar { width: 48px; height: 48px; } }

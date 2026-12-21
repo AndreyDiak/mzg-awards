@@ -1,0 +1,89 @@
+/* Real side planes turn the square face into a small hanging plaque. */
+.voting-board .nomination-scene.ticket-scene {
+  --card-rest-rx: 8deg; --card-rest-ry: -6deg; --card-rest-rz: -.4deg;
+  --card-thickness: .875rem;
+  perspective: 45rem;
+}
+.voting-board .ticket-scene:nth-child(2n) { --card-rest-ry: 5deg; --card-rest-rz: .5deg; }
+.voting-board .ticket-scene:nth-child(3n) { --card-rest-rx: 6deg; --card-rest-ry: -4deg; }
+.voting-board .nomination-scene .photo-ticket.square-tag,
+.voting-board .nomination-scene .photo-ticket.square-tag:hover {
+  transform: rotateX(var(--card-rx, var(--card-rest-rx)))
+    rotateY(var(--card-ry, var(--card-rest-ry))) rotateZ(var(--card-rest-rz));
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  background: linear-gradient(135deg, #faf6ff, #e5daf2 62%, #c6aedc);
+  box-shadow: inset .125rem .1875rem .25rem #fff,
+    inset -.1875rem -.25rem .4rem #70518c4f,
+    0 .125rem .25rem #27180c4d;
+  transition: transform .24s cubic-bezier(.2,.7,.25,1), box-shadow .24s ease;
+}
+.voting-board .nomination-scene .photo-ticket.square-tag::before {
+  background:
+    linear-gradient(115deg, #ffffff70, transparent 34%, #ffffff12 65%, transparent),
+    radial-gradient(ellipse at var(--card-light-x, 20%) var(--card-light-y, 0%), #ffffff8c, transparent 68%);
+  border-color: #a48cbd65;
+  transform: translateZ(.03rem);
+}
+.voting-board .nomination-scene .square-tag > .card-solid {
+  position: absolute; inset: 0; z-index: auto;
+  width: 100%; height: 100%; border-radius: inherit;
+  transform-style: preserve-3d; pointer-events: none;
+}
+.card-solid > span { position: absolute; display: block; pointer-events: none; }
+.card-solid .solid-back {
+  inset: 0; border-radius: inherit;
+  background: #a18bb8; box-shadow: inset 0 0 .25rem #49315f70;
+  transform: translateZ(calc(-1 * var(--card-thickness)));
+}
+.card-solid .solid-left,
+.card-solid .solid-right {
+  top: .8rem; width: var(--card-thickness); height: calc(100% - 1.6rem);
+  transform-origin: 0 50%; transform: rotateY(90deg);
+  background: linear-gradient(90deg, #dfceee, #b29ac9 45%, #735889);
+}
+.card-solid .solid-left { left: 0; }
+.card-solid .solid-right { left: 100%; background: linear-gradient(90deg, #bca4d1, #76598c); }
+.card-solid .solid-top,
+.card-solid .solid-bottom {
+  left: .8rem; width: calc(100% - 1.6rem); height: var(--card-thickness);
+  transform-origin: 50% 0; transform: rotateX(-90deg);
+}
+.card-solid .solid-top { top: 0; background: linear-gradient(#f1e5fa, #b59ccb); }
+.card-solid .solid-bottom { top: 100%; background: linear-gradient(#ad92c4, #705284); }
+.voting-board .nomination-scene .card-cast-shadow {
+  position: absolute; z-index: -1; pointer-events: none;
+  top: var(--ticket-drop); left: 0; width: 100%; height: calc(100% - var(--ticket-drop));
+  background: #09050dcc; border-radius: 1.1rem; filter: blur(.7rem);
+  transform-origin: 50% 0;
+  transform: translate(var(--shadow-x, .8rem), var(--shadow-y, 1.2rem)) rotate(1deg) scale(.98,1.02);
+  transition: transform .24s ease, filter .24s ease;
+}
+.voting-board .nomination-scene .photo-ticket.square-tag h3,
+.voting-board .nomination-scene .photo-ticket.square-tag.has-category h3 {
+  transform: translateZ(1rem); text-shadow: 0 .0625rem 0 #fff8, 0 .125rem .125rem #7864481c;
+}
+.voting-board .nomination-scene .square-tag .card-ornament {
+  transform: translateZ(1.8rem) rotate(var(--ornament-angle, 0deg)) scale(var(--ornament-scale, 1));
+}
+.voting-board .nomination-scene .photo-ticket.square-tag .card-tinsel { transform: translateZ(.8rem); }
+.voting-board .nomination-scene .photo-ticket.square-tag .card-bottom {
+  transform: translateZ(.65rem);
+  box-shadow: inset 0 .0625rem 0 #fff9, 0 .1875rem .25rem #5d492b26;
+}
+.voting-board .nomination-scene .photo-ticket.square-tag.is-voted,
+.voting-board .nomination-scene .photo-ticket.square-tag.is-voted:hover {
+  background: linear-gradient(135deg, #fcfdef, #e0e5cf 62%, #bbc9a6);
+}
+.voting-board .nomination-scene .photo-ticket.square-tag:active {
+  transform: rotateX(3deg) rotateY(0deg);
+}
+@media (hover: none) {
+  .voting-board .nomination-scene .photo-ticket.square-tag,
+  .voting-board .nomination-scene .photo-ticket.square-tag:hover { transform: rotateX(4deg) rotateY(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voting-board .nomination-scene .photo-ticket.square-tag,
+  .voting-board .nomination-scene .photo-ticket.square-tag:hover { transform: none; }
+  .voting-board .nomination-scene .card-cast-shadow { transition: none; }
+}

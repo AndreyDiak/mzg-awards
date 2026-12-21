@@ -1,0 +1,88 @@
+body {
+  background: radial-gradient(ellipse at 5% 25%, #3c294d 0, transparent 48%), radial-gradient(ellipse at 95% 55%, #242b3e 0, transparent 48%), #191627;
+  isolation: isolate;
+}
+.holiday-decor { pointer-events: none; position: absolute; inset: 0 0 auto; height: 100%; z-index: -1; overflow: hidden; }
+
+.snowfall { position: fixed; inset: 120px 0 0; color: #c6a9f5; opacity: .35; }
+.snowfall span { position: absolute; animation: snow-drift 12s ease-in-out infinite alternate; }
+
+.header { padding-top: 26px; padding-bottom: 24px; border-bottom-color: #ffffff16; }
+.brand img { box-shadow: 0 0 0 5px #e8c98a50, 0 4px 20px #00000030; }
+.brand small { letter-spacing: 0; font-size: 12px; line-height: 1.5; max-width: 470px; }
+.brand img { flex-shrink: 0; }
+.brand > span { min-width: 0; }
+main { position: relative; }
+.panel { background: linear-gradient(140deg, #292337, #242032); border-color: #ffffff18; box-shadow: 0 12px 40px #00000030, 0 0 0 1px #c6a9f516; border-radius: 22px; }
+button { background: #e8c98a; border-radius: 12px; box-shadow: 0 3px 8px #e8c98a12; }
+.secondary, .tab, .text-button { box-shadow: none; }
+.secondary { background: #ffffff08; }
+.tab.active { box-shadow: inset 0 0 0 1px #c6a9f550; }
+.login-layout { gap: 80px; padding-top: 15px; padding-bottom: 25px; }
+.intro h1 { margin: 20px 0; }
+.intro .eyebrow { color: #c6a9f5; }
+.login { position: relative; border-top: 4px solid #c6a9f5; padding-block: 48px; }
+.login .field { margin-bottom: 24px; }
+.login .field > span { color: #c6a9f5; text-transform: uppercase; letter-spacing: 1.2px; font-size: 11px; font-weight: 600; }
+.login::before { content: '❄'; position: absolute; right: 25px; top: 16px; font-size: 34px; color: #c6a9f5; }
+.login h2 { font-size: 27px; padding-right: 20px; margin-bottom: 24px; }
+.login .eyebrow { padding-right: 35px; }
+input, textarea { background: #211b31; }
+.page-heading { background: linear-gradient(115deg,#30263fc9,#242032c9); border: 1px solid #ffffff20; border-radius: 24px; padding: 28px 32px; position: relative; overflow: hidden; }
+.page-heading::after { content: '❄'; position: absolute; font-size: 140px; color: #c6a9f51a; right: 22%; top: -42px; pointer-events: none; }
+.page-heading > * { position: relative; z-index: 1; }
+.page-heading .eyebrow { color: #c6a9f5; }
+.page-heading .eyebrow::before { content: '✦  '; color: #e8c98a; }
+.badge { background: #302a40; }
+.avatar { background: linear-gradient(135deg,#e8c98a,#c6a9f5); border: 2px solid #ffffff20; }
+.results-list li:first-child { background: #e8c98a12; border-radius: 10px; padding-left: 12px; padding-right: 12px; }
+.holiday-scene { position: relative; height: 190px; width: 330px; max-width: 100%; margin-top: 20px; background: radial-gradient(ellipse at 50% 80%, #c6a9f50c 0 42%, transparent 43%); }
+.paper-tree { position: absolute; width: 140px; height: 170px; left: 80px; bottom: 20px; filter: drop-shadow(6px 6px 5px #719a8910); }
+.paper-tree i { position: absolute; width: 0; height: 0; border-left: 65px solid transparent; border-right: 65px solid transparent; border-bottom: 80px solid #92b8a3; left: 5px; bottom: 10px; }
+.paper-tree i:nth-of-type(2) { border-left-width: 51px; border-right-width: 51px; border-bottom: 73px solid #b0ccba; left: 19px; bottom: 48px; }
+.paper-tree i:nth-of-type(1) { border-left-width: 36px; border-right-width: 36px; border-bottom: 64px solid #ccded0; left: 34px; bottom: 88px; z-index: 2; }
+.paper-tree b { position: absolute; width: 12px; height: 16px; background: #b59c83; bottom: -6px; left: 64px; z-index: -1; }
+.tree-star { position: absolute; top: -19px; left: 54px; font-size: 34px; color: #c2a167; z-index: 3; text-shadow: 0 0 20px #ffffff20; }
+.tree-bauble { position: absolute; width: 13px; height: 13px; background: #f4d5df; border: 2px solid #ffffff1885; border-radius: 50%; z-index: 4; }
+.b1 { top: 60px; left: 58px; }.b2 { top: 99px; left: 87px; background: #f5e4ad; }.b3 { top: 130px; left: 33px; background: #deebf6; }.b4 { top: 143px; left: 94px; }
+.gift { position: absolute; bottom: 21px; width: 47px; height: 40px; border-radius: 4px; background: #edcdd8; left: 47px; transform: rotate(-7deg); box-shadow: inset 0 5px #ffffff1845; }
+.gift::before { content: ''; position: absolute; left: 19px; top: 0; height: 100%; width: 8px; background: #fff4d8; }
+.gift::after { content: '∞'; position: absolute; top: -28px; left: 10px; font-size: 34px; color: #c7a375; }
+.gift-blue { width: 39px; height: 49px; background: #cedfe9; left: 208px; bottom: 20px; transform: rotate(8deg); }
+.gift-blue::before { left: 16px; background: #fff8f1; }
+.scene-snow { position: absolute; font-size: 37px; color: #a7c7c0; left: 18px; top: 12px; }.snow-two { left: auto; right: 19px; top: 42px; color: #c4acc6; }
+.scene-caption { position: absolute; bottom: -10px; left: 0; width: 100%; text-align: center; color: #b6adc7; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+.intro-bottom { margin-top: 30px; }
+footer { border-top-color: #ffffff16; }
+@keyframes snow-drift { to { transform: translate(10px, 22px) rotate(20deg); } }
+@keyframes glow { to { opacity: .6; filter: drop-shadow(0 0 2px #fff3bb); } }
+@media (max-width: 1000px) { .login-layout { gap: 40px; } }
+@media (max-width: 700px) {
+  .header { padding-top: 22px; align-items: flex-start; }
+  .brand small { letter-spacing: 0; font-size: 10px; }
+  .brand > span { font-size: 15px; }
+  .holiday-scene { margin: 20px auto 15px; height: 165px; transform: scale(.9); }
+  .login-layout { gap: 26px; }.login h2 { font-size: 25px; }
+  .page-heading { padding: 24px; }.page-heading::after { right: -25px; }
+  .snowfall { opacity: .22; }
+}
+@media (prefers-reduced-motion: reduce) { .snowfall span,  }
+
+/* Warm gold from the Mозгомания identity, on the holiday violet palette. */
+button { color: #24202d; }
+button:hover:not(:disabled) { background: #f4dda9; }
+.secondary, .tab, .text-button { color: #eee8f5; }
+.secondary:hover:not(:disabled), .tab:hover:not(:disabled), .text-button:hover:not(:disabled) { background: #ffffff15; color: #f6f3eb; }
+.tab { background: transparent; }
+.tab.active { background: #c6a9f51f; color: #edf493; }
+.text-button { background: transparent; color: var(--muted); }
+.text-button.danger { color: #ffb6b6; }
+.avatar { color: #24202d; }
+.brand { color: #e8c98a; }
+.brand small { color: #b6adc7; }
+input::placeholder, textarea::placeholder { color: #92859f; }
+
+
+.tree-star { color: #edf493; text-shadow: 0 0 22px #edf49345; }
+.snowfall { opacity: .2; }
+:root { color-scheme: dark; }

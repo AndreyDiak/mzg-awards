@@ -1,0 +1,30 @@
+.voting-board { container: nomination-board / inline-size; padding: 14px 0 24px; }
+.board-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+.board-heading h2 { margin-top: 8px; font-size: 30px; }.board-heading p { max-width: 260px; }
+.nomination-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 44px 28px; padding: 24px 12px 36px; }
+.nomination-scene { position: relative; min-width: 0; width: 90%; justify-self: center; --ticket-drop: 28px; padding-top: var(--ticket-drop); isolation: isolate; }
+.photo-ticket.square-tag { position: relative; width: 100%; display: grid; text-align: center; align-items: center; justify-items: center; cursor: pointer; color: #3e3056; }
+.photo-ticket.square-tag::before { content: ''; position: absolute; pointer-events: none; border: 1px solid; }
+.photo-ticket.square-tag h3 { margin: 0; width: 100%; padding: 4px 12px; overflow-wrap: anywhere; }
+.photo-ticket.square-tag .card-bottom { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 1px solid; border-radius: 9px; }
+.photo-ticket.square-tag .card-bottom::after { content: '↗'; }
+.ticket-string-lights { position: absolute; top: 0; left: 18%; width: 64%; height: 40px; pointer-events: none; }
+.ticket-string-lights i { position: absolute; width: 1px; height: 40px; background: linear-gradient(#e8c98a40,#e8c98a); transform: rotate(12deg); }
+.ticket-string-lights i:last-child { right: 0; transform: rotate(-12deg); }
+.ticket-complete { position: absolute; top: -19px; right: 12px; z-index: 3; background: #654b83; color: #faf6ff; border: 1px solid #c6a9f5; box-shadow: 0 3px 6px #0004; padding: 4px 9px; border-radius: 6px; font-size: 10px; transform: translateZ(1.2rem) rotate(3deg); }
+.voting-progress { background: linear-gradient(120deg,#30273f,#242032); border: 1px solid #ffffff16; box-shadow: inset 0 1px #ffffff0d, 0 8px 24px #0002; border-radius: 16px; padding: 20px 24px; }
+.voting-progress::before { content: '✦'; font-size: 25px; color: #e8c98a; }
+.voting-progress strong { font-size: 20px; color: #edf493; }
+.candidate-dialog { max-width: 560px; }
+.candidate-dialog .card-top button { padding: 6px 12px; }
+.candidate-dialog fieldset { border: 0; padding: 0; margin: 24px 0 0; }
+.candidate-dialog form button { width: 100%; margin-top: 14px; }
+.candidate-dialog .candidate-option { background: #ffffff04; box-shadow: inset 0 1px #ffffff08, 0 3px 6px #0001; }
+.candidate-dialog .candidate-option:has(input:checked) { background: #c6a9f51a; border-color: #c6a9f5; }
+.candidate-initial { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg,#e8c98a,#c6a9f5); color: #24202d; font-family: 'Lora',serif; }
+.candidate-dialog::backdrop { background: #100b20c9; backdrop-filter: blur(7px); }
+@media (max-width: 1000px) { .nomination-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 48px 36px; } }
+@media (max-width: 700px) { .nomination-scene { width: 100%; } .board-heading { flex-direction: column; align-items: start; gap: 10px; }.board-heading h2 { font-size: 26px; }.nomination-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 40px 28px; padding: 16px 3px 30px; } }
+@media (max-width: 420px) { .nomination-grid { grid-template-columns: minmax(0,290px); justify-content: center; gap: 40px; } }
+
+.voting-board .nomination-scene .photo-ticket.square-tag .ticket-category { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: 3.9em; }
