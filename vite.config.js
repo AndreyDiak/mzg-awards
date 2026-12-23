@@ -6,6 +6,12 @@ export default defineConfig({
   server: {
     port: 5175,
     strictPort: true,
-    proxy: { "/api": "http://127.0.0.1:3002" },
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:3002",
+        // Keep the browser's host so the API can validate same-origin requests.
+        changeOrigin: false,
+      },
+    },
   },
 });
