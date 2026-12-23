@@ -40,6 +40,8 @@ export function Ceremony({ data, onClose }) {
   const nomination = data.nominations.find(n => n.id === selected);
   const winner = data.participants.find(person => person.id === item?.userId);
   const winnerResult = data.results.find(row => row.nomination_id === selected && row.candidate_id === item?.userId);
+  const supporters = [0, 1, 2].map(rank => (item?.supporters?.[rank] ?? []).map(id =>
+    data.participants.find(person => person.id === id) ?? { id, name: "Участник", avatar: null }));
   function back() { setSelected(null); setPhase("tree"); requestAnimationFrame(() => { stage.current?.scrollTo(0, 0); lastBall.current?.focus({ preventScroll: true }); }); }
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -117,6 +119,18 @@ export function Ceremony({ data, onClose }) {
           <div className="show-stat-tiles winner-rank-counts">{[0, 1, 2].map(rank => <div key={rank}>
             <strong>{winnerResult?.places?.[rank] ?? 0}</strong><span>{rank + 1} место</span>
           </div>)}</div>
+          <section className="show-supporters" aria-labelledby="show-supporters-title">
+            <h3 id="show-supporters-title">Кто был за тебя</h3>
+            <div className="show-supporter-groups">{supporters.map((people, rank) => <section key={rank}
+              className={`show-supporter-group rank-${rank + 1}`} aria-labelledby={`show-support-rank-${rank}`}>
+              <div className="show-supporter-heading"><h4 id={`show-support-rank-${rank}`}>{rank + 1} место</h4></div>
+              {people.length ? <ul>{people.map((person, index) => <li className="show-supporter" key={person.id}
+                style={{ "--support-delay": `${index * .06}s` }}>
+                <span className="show-supporter-photo"><Avatar person={person} className="supporter-avatar" /></span>
+                <span>{person.name}</span>
+              </li>)}</ul> : <p className="show-no-supporters">Нет голосов</p>}
+            </section>)}</div>
+          </section>
           <button ref={action} className="show-gold-button" onClick={back}>Повесить на ёлку ↗</button>
         </section>}
         <div className="show-confetti" aria-hidden="true">{Array.from({length:36},(_,i)=><i key={i} style={{'--left':(i*37%100)+'%', '--delay':(i%11*.09)+'s', '--confetti-color':COLORS[i%8]}}/>)}</div>

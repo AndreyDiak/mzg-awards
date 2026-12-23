@@ -419,26 +419,38 @@ export async function createApp(
       requireValue(participants.length >= nominations.length,
         "Для награждения нужно не меньше участников, чем номинаций: одна награда на человека.", 409);
       let results;
+      let ballots = [];
       if (rehearsal) {
         results = nominations.flatMap(nomination => {
           const totals = participants.map(() => ({ votes: 0, points: 0, places: Array(RANK_LIMIT).fill(0) }));
           for (let i = 0; i < participants.length; i++) {
             const available = participants.map((_, index) => index);
+            const ranking = [];
             for (const [rank, points] of RANK_POINTS.slice(0, participants.length).entries()) {
               const [index] = available.splice(randomInt(available.length), 1);
+              ranking.push(participants[index].id);
               totals[index].votes++;
               totals[index].points += points;
               totals[index].places[rank]++;
             }
+            ballots.push({ user_id: participants[i].id, nomination_id: nomination.id, ranking });
           }
           return participants.map((person, i) => ({ nomination_id: nomination.id, candidate_id: person.id, name: person.name, avatar: person.avatar, ...totals[i] }));
         });
       } else {
         ({ rows: results } = await client.query(resultsQuery));
+        ({ rows: ballots } = await client.query(
+          "SELECT user_id, nomination_id, array_remove(ARRAY[candidate_id, second_candidate_id, third_candidate_id], NULL) AS ranking FROM votes ORDER BY user_id, nomination_id"
+        ));
       }
-      const castVotes = rehearsal ? nominations.length * participants.length
-        : (await client.query("SELECT count(*)::int AS total FROM votes")).rows[0].total;
-      return { ...assignAwards(nominations, participants, results), nominations, participants, results,
+      const assignment = assignAwards(nominations, participants, results);
+      const awards = assignment.awards.map(award => ({ ...award,
+        supporters: RANK_POINTS.map((_, rank) => ballots
+          .filter(ballot => ballot.nomination_id === award.nominationId && ballot.ranking[rank] === award.userId)
+          .map(ballot => ballot.user_id)),
+      }));
+      const castVotes = ballots.length;
+      return { ...assignment, awards, nominations, participants, results,
         capturedAt: new Date().toISOString(), complete: castVotes === nominations.length * participants.length,
         simulation: rehearsal, demoParticipants };
     });

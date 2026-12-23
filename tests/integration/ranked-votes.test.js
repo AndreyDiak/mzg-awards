@@ -95,6 +95,15 @@ test("ranked ballots require exactly three favorites and tally 5/2/1 everywhere"
   const award = snapshot.awards.find(row => row.nominationId === n1.id);
   assert.equal(award.userId, c.id); // The assigned winner can differ from the local points leader.
   assert.deepEqual(snapshot.results.find(row => row.nomination_id === n1.id && row.candidate_id === award.userId).places, [1, 0, 3]);
+  assert.deepEqual(award.supporters, [[b.id], [], [a.id, c.id, d.id]]);
+  for (const item of snapshot.awards) {
+    const row = snapshot.results.find(row => row.nomination_id === item.nominationId && row.candidate_id === item.userId);
+    assert.deepEqual(item.supporters.map(people => people.length), row.places);
+    assert.equal(new Set(item.supporters.flat()).size, item.supporters.flat().length);
+  }
+  const ownState = (await request("/state", a.cookie)).body;
+  assert.equal(ownState.awards, undefined);
+  assert.equal(ownState.nominations[0].supporters, undefined);
   assert.deepEqual(snapshot.results, (await request("/admin/results", root)).body);
   assert.equal(snapshot.results.reduce((sum, row) => sum + row.points, 0), 96);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 12);
