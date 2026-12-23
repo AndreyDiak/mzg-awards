@@ -32,11 +32,11 @@ export async function initialize(pool, { rootLogin, rootPassword }) {
     );
   if (
     typeof rootPassword !== "string" ||
-    rootPassword.length < 12 ||
+    rootPassword.length < 8 ||
     rootPassword.length > 128
   ) {
     throw new Error(
-      "ROOT_PASSWORD должен содержать 12–128 символов. Выполни npm run setup.",
+      "ROOT_PASSWORD должен содержать 8–128 символов. Выполни npm run setup.",
     );
   }
   await transaction(pool, async (client) => {

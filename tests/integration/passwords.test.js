@@ -20,7 +20,7 @@ test("root показывает и меняет пароли, сессии от�
     await control.query(`DROP SCHEMA ${schema} CASCADE`);
     await control.end();
   });
-  const config = { rootLogin: "root", rootPassword: "test-root-password-long" };
+  const config = { rootLogin: "root", rootPassword: "root1234" };
   await initialize(pool, config);
   const app = await createApp(pool, { passwordStorageKey: "ab".repeat(32) });
   server = app.listen(0, "127.0.0.1");
@@ -37,7 +37,7 @@ test("root показывает и меняет пароли, сессии от�
   }
   const root = await login("root", config.rootPassword);
   const rootUser = (await (await request("/state", root)).json()).user;
-  const password = "test-voter-password-long";
+  const password = "voter123";
   const voter = await (await request("/admin/users", root, "POST", { login: "voter", name: "Участник", password })).json();
   const { rows: [legacy] } = await pool.query("INSERT INTO users(login, name, password_hash, role) VALUES ('legacy', 'Старый аккаунт', $1, 'voter') RETURNING id", [await hashPassword(password)]);
   const endpoint = `/admin/users/${voter.id}/password`;
@@ -65,12 +65,13 @@ test("root показывает и меняет пароли, сессии от�
   const encrypted = (await pool.query("SELECT password_encrypted FROM users WHERE id = $1", [voter.id])).rows[0].password_encrypted;
   assert.ok(encrypted && !encrypted.includes(password));
   assert.equal((await request("/admin/users/2147483647/password", root)).status, 404);
-  for (const value of ["short", "x".repeat(129), null, 123]) {
+  for (const value of ["short", "x".repeat(7), "x".repeat(129), null, 123]) {
     assert.equal((await request(endpoint, root, "PUT", { password: value })).status, 400);
+    assert.equal((await request("/admin/users", root, "POST", { login: "invalid", name: "Invalid", password: value })).status, 400);
   }
   await request("/admin/voting", root, "PUT", { open: true });
   assert.equal((await request("/votes", cookie, "POST", { nominationId: state.nominations[0].id, candidateId: legacy.id })).status, 201);
-  const changed = "updated-voter-password-long";
+  const changed = "changed8";
   assert.equal((await request(endpoint, root, "PUT", { password: changed })).status, 200);
   assert.equal((await request("/state", cookie)).status, 401);
   assert.equal((await request("/state", legacySession)).status, 200);

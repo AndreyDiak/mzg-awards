@@ -205,6 +205,7 @@ function App() {
   const root = state?.user.role === "root";
   const participants = users.filter(user => user.role !== "root");
   const participantLimitReached = participants.length >= 15;
+  const catalogLocked = users.some(user => user.votes_count > 0);
   return (
     <>
       <HolidayDecor />
@@ -314,6 +315,7 @@ function App() {
                           title={participantLimitReached ? "Максимум 15 участников" : undefined}
                           onClick={() => setCreatingUser(true)}>Добавить пользователя</button>
                       </div>
+                      {catalogLocked && <p className="help">Голосование уже началось. Состав участников зафиксирован, удаление недоступно.</p>}
                       {participants.length === 0 ? (
                         <Empty title="Команда ещё собирается">Добавь первого участника.</Empty>
                       ) : (
@@ -334,23 +336,24 @@ function App() {
                               </button>
                               {user.role !== "root" && (
                                 <button
-                                  className="text-button"
-                                  disabled={busy}
-                                  onClick={() =>
+                                  className="text-button danger"
+                                  disabled={busy || catalogLocked}
+                                  title={catalogLocked ? "После первого голоса состав участников зафиксирован" : undefined}
+                                  aria-label={`Удалить участника ${user.name}`}
+                                  onClick={() => {
+                                    if (!confirm(`Удалить участника «${user.name}»? Его аккаунт будет удалён из всех номинаций. Это действие нельзя отменить.`)) return;
                                     run(
                                       () =>
                                         api(
                                           `/admin/users/${user.id}`,
-                                          { active: !user.active },
-                                          "PATCH",
+                                          {},
+                                          "DELETE",
                                         ),
-                                      user.active
-                                        ? "Аккаунт отключён. Голоса сохранены."
-                                        : "Аккаунт включён.",
-                                    )
-                                  }
+                                      "Участник удалён.",
+                                    );
+                                  }}
                                 >
-                                  {user.active ? "Отключить" : "Включить"}
+                                  Удалить
                                 </button>
                               )}
                             </li>

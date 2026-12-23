@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./user-passwords.css";
-
-const generate = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), value => value.toString(16).padStart(2, "0")).join("");
+import { generatePassword as generate } from "./password.js";
 
 function PasswordEditor({ user, saving, error, onClose, onSave }) {
   const dialog = useRef(null);
@@ -12,8 +11,8 @@ function PasswordEditor({ user, saving, error, onClose, onSave }) {
     <h2 id="password-editor-title">Новый пароль · {user.name}</h2>
     <p>Старый пароль перестанет работать. Голоса пользователя сохранятся.</p>
     <form onSubmit={event => { event.preventDefault(); onSave(password); }}>
-      <label className="field"><span>Пароль · от 12 символов</span>
-        <input type="text" minLength={12} maxLength={128} required value={password} onChange={event => setPassword(event.target.value)}
+      <label className="field"><span>Пароль · от 8 символов</span>
+        <input type="text" minLength={8} maxLength={128} required value={password} onChange={event => setPassword(event.target.value)}
           autoComplete="new-password" spellCheck={false} autoCapitalize="none" disabled={saving} /></label>
       <button type="button" className="secondary" disabled={saving} onClick={() => setPassword(generate())}>Сгенерировать другой</button>
       {error && <p className="message error" role="alert">{error}</p>}
@@ -69,7 +68,7 @@ export function UserPassword({ user, disabled, request, onChanged }) {
       <span className="user-password-label">Пароль:</span>
       {password ? <input className="revealed-password" aria-label={`Пароль пользователя ${user.name}`} readOnly value={password}
         onFocus={event => event.currentTarget.select()} />
-        : <span className="password-placeholder">{user.password_available ? "••••••••••••" : "Пока недоступен"}</span>}
+        : <span className="password-placeholder">{user.password_available ? "••••••••" : "Пока недоступен"}</span>}
     </div>
     <div className="user-password-actions">
       {user.password_available && <>

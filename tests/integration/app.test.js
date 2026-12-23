@@ -203,6 +203,17 @@ test("полный цикл премии с реальным PostgreSQL", async 
   );
   const voterCookie = await login("voter");
   const secondCookie = await login("second");
+  const removable = await createVoter("removable", "Удаляемый участник");
+  const removableCookie = await login("removable");
+  const deleteParticipant = (userId, cookie = rootCookie) => request(`/admin/users/${userId}`, { method: "DELETE", cookie });
+  assert.equal((await deleteParticipant(removable.id, "")).status, 401);
+  assert.equal((await deleteParticipant(removable.id, voterCookie)).status, 403);
+  assert.equal((await deleteParticipant(rootUser.id)).status, 404);
+  assert.equal((await deleteParticipant(removable.id)).status, 200);
+  assert.equal((await request("/state", { cookie: removableCookie })).status, 401);
+  assert.equal((await deleteParticipant(removable.id)).status, 404);
+  assert.equal((await pool.query("SELECT 1 FROM sessions WHERE user_id = $1", [removable.id])).rowCount, 0);
+  assert.equal((await request("/admin/users", { cookie: rootCookie })).body.some(user => user.id === removable.id), false);
   assert.equal(
     (await request("/admin/users", { cookie: voterCookie })).status,
     403,
@@ -273,6 +284,9 @@ test("полный цикл премии с реальным PostgreSQL", async 
     ),
   );
   assert.deepEqual(race.map((response) => response.status).sort(), [201, 409]);
+  assert.equal((await deleteParticipant(third.id)).status, 409);
+  assert.equal((await deleteParticipant(voter.id)).status, 409);
+  assert.equal((await pool.query("SELECT 1 FROM users WHERE id = $1", [third.id])).rowCount, 1);
   const selected =
     race[0].status === 201 ? firstCandidate.id : secondCandidate.id;
   assert.equal(

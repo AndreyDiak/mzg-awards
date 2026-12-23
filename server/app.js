@@ -38,7 +38,7 @@ function text(value, max) {
   );
 }
 function passwordValid(value) {
-  return typeof value === "string" && value.length >= 12 && value.length <= 128;
+  return typeof value === "string" && value.length >= 8 && value.length <= 128;
 }
 function id(value) {
   const parsed = Number(value);
@@ -163,7 +163,7 @@ export async function createApp(
           [user.id],
         );
         requireValue(
-          current.active && current.password_hash === user.password_hash,
+          current?.active && current.password_hash === user.password_hash,
           "Неверный логин или пароль.",
           401,
         );
@@ -229,7 +229,7 @@ export async function createApp(
         "SELECT active FROM users WHERE id = $1 FOR UPDATE",
         [req.user.id],
       );
-      requireValue(current.active, "Аккаунт отключён.", 403);
+      requireValue(current?.active, "Аккаунт отключён или удалён.", 403);
       requireValue(
         (
           await client.query(
@@ -274,7 +274,7 @@ export async function createApp(
   app.put("/api/admin/users/:id/password", async (req, res) => {
     const userId = id(req.params.id);
     const { password } = req.body;
-    requireValue(passwordValid(password), "Пароль: 12–128 символов.");
+    requireValue(passwordValid(password), "Пароль: 8–128 символов.");
     const hash = await hashPassword(password);
     await transaction(pool, async client => {
       const { rows: [user] } = await client.query("SELECT login FROM users WHERE id = $1 FOR UPDATE", [userId]);
@@ -309,7 +309,7 @@ export async function createApp(
       "Логин: 2–32 латинских символа, цифры, _ или -.",
     );
     requireValue(text(name, 80), "Имя обязательно, до 80 символов.");
-    requireValue(passwordValid(password), "Пароль: 12–128 символов.");
+    requireValue(passwordValid(password), "Пароль: 8–128 символов.");
     requireValue(
       req.body.role === undefined || req.body.role === "voter",
       "Через панель можно создавать только голосующих.",
@@ -325,6 +325,15 @@ export async function createApp(
       )).rows[0];
     });
     res.status(201).json(user);
+  });
+  app.delete("/api/admin/users/:id", async (req, res) => {
+    const userId = id(req.params.id);
+    await transaction(pool, async client => {
+      await editableCatalog(client);
+      const result = await client.query("DELETE FROM users WHERE id = $1 AND role = 'voter' RETURNING id", [userId]);
+      requireValue(result.rowCount, "Участник не найден. Организатора удалить нельзя.", 404);
+    });
+    res.json({ ok: true });
   });
   app.patch("/api/admin/users/:id", async (req, res) => {
     const userId = id(req.params.id);

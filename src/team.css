@@ -3,5 +3,9 @@
 .team-count { color: var(--muted); font-weight: 400; white-space: nowrap; }
 .team-panel .user-list { margin-top: 20px; }
 .create-user-dialog { text-align: left; }
+.create-user-password-field { position: relative; }
+.create-user-password-field input { width: 100%; padding-right: 54px; }
+.create-user-password-field .password-visibility { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--muted); box-shadow: none; }
+.create-user-password-field .password-visibility:hover:not(:disabled) { transform: translateY(-50%); background: #ffffff12; color: #f6f3eb; }
 .create-user-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 @media (max-width: 700px) { .team-heading { flex-wrap: wrap; gap: 14px; }.team-heading h2 { font-size: 23px; } }

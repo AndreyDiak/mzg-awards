@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, writeFileSync } from "node:fs";
 
 const databasePassword = randomBytes(24).toString("hex");
-const rootPassword = randomBytes(24).toString("base64url");
+const rootPassword = randomBytes(6).toString("base64url");
 try {
   writeFileSync(
     new URL("../.env", import.meta.url),
