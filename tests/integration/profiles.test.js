@@ -48,7 +48,8 @@ test("root назначает фото из папки, остальные то�
   const rootUser = (await (await request("/state", root)).json()).user;
   const password = "test-voter-password-long";
   const voter = await (await request("/admin/users", root, "POST", { login: "voter", name: "Ира", password })).json();
-  await request("/admin/users", root, "POST", { login: "second", name: "Второй", password });
+  const second = await (await request("/admin/users", root, "POST", { login: "second", name: "Второй", password })).json();
+  const third = await (await request("/admin/users", root, "POST", { login: "third", name: "Третий", password })).json();
   const cookie = await login("voter", password);
   const photoPath = `/profiles/${encodeURIComponent(photo)}`;
   assert.equal((await request(photoPath)).status, 401);
@@ -77,7 +78,7 @@ test("root назначает фото из папки, остальные то�
   assert.equal((await request(`/admin/users/${rootUser.id}/avatar`, root, "PUT", { avatar: photo })).status, 200);
   assert.equal((await (await request("/state", root)).json()).user.avatar, photo);
   await request("/admin/voting", root, "PUT", { open: true });
-  assert.equal((await request("/votes", cookie, "POST", { nominationId: state.nominations[0].id, candidateId: voter.id })).status, 201);
+  assert.equal((await request("/votes", cookie, "POST", { nominationId: state.nominations[0].id, ranking: [voter.id, second.id, third.id] })).status, 201);
   assert.equal((await request(endpoint, root, "PUT", { avatar: null })).status, 200);
   assert.equal((await request(endpoint, root, "PUT", { avatar: photo })).status, 200);
   await initialize(pool, config);

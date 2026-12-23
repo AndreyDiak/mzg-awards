@@ -40,6 +40,7 @@ test("root показывает и меняет пароли, сессии от�
   const password = "voter123";
   const voter = await (await request("/admin/users", root, "POST", { login: "voter", name: "Участник", password })).json();
   const { rows: [legacy] } = await pool.query("INSERT INTO users(login, name, password_hash, role) VALUES ('legacy', 'Старый аккаунт', $1, 'voter') RETURNING id", [await hashPassword(password)]);
+  const third = await (await request("/admin/users", root, "POST", { login: "third", name: "Третий", password })).json();
   const endpoint = `/admin/users/${voter.id}/password`;
   assert.equal((await request(endpoint)).status, 401);
   assert.equal((await request(`/admin/users/${legacy.id}/password`, root)).status, 409);
@@ -70,7 +71,7 @@ test("root показывает и меняет пароли, сессии от�
     assert.equal((await request("/admin/users", root, "POST", { login: "invalid", name: "Invalid", password: value })).status, 400);
   }
   await request("/admin/voting", root, "PUT", { open: true });
-  assert.equal((await request("/votes", cookie, "POST", { nominationId: state.nominations[0].id, candidateId: legacy.id })).status, 201);
+  assert.equal((await request("/votes", cookie, "POST", { nominationId: state.nominations[0].id, ranking: [legacy.id, voter.id, third.id] })).status, 201);
   const changed = "changed8";
   assert.equal((await request(endpoint, root, "PUT", { password: changed })).status, 200);
   assert.equal((await request("/state", cookie)).status, 401);

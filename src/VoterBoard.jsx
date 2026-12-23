@@ -1,4 +1,4 @@
-import { Avatar } from "./Avatar.jsx";
+import { BallotPage } from "./BallotPage.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import "./voter-cards.css";
 import "./voter-depth.css";
@@ -45,7 +45,7 @@ function NominationCard({ nomination, voted, closed, onSelect }) {
  return <div className="nomination-scene ticket-scene" onPointerMove={tilt} onPointerLeave={resetTilt} onPointerCancel={resetTilt}>
   <span className="ticket-string-lights" aria-hidden="true"><i/><i/></span>
   <span className="card-cast-shadow" aria-hidden="true"/>
-  <button ref={face} className={'nomination-card photo-ticket square-tag'+(voted?' is-voted':'')+(nomination.title.length>38?' long-title':'')+(nomination.title.length>58?' very-long-title':'')+(nomination.description?' has-category':'')} onClick={()=>onSelect(nomination)} aria-label={action+' — '+nomination.title}>
+  <button ref={face} data-nomination-id={nomination.id} className={'nomination-card photo-ticket square-tag'+(voted?' is-voted':'')+(nomination.title.length>38?' long-title':'')+(nomination.title.length>58?' very-long-title':'')+(nomination.description?' has-category':'')} onClick={()=>onSelect(nomination)} aria-label={action+' — '+nomination.title}>
    <span className="card-solid" aria-hidden="true"><span className="solid-back"/><span className="solid-edge solid-left"/><span className="solid-edge solid-right"/><span className="solid-edge solid-top"/><span className="solid-edge solid-bottom"/></span>
    <CardTinsel/>
    <span className={'card-ornament ornament-'+['berry','gold','pine','pearl'][(nomination.id-1)%4]} data-ornament-slot={(nomination.id*5+3)%8} aria-hidden="true">
@@ -60,44 +60,23 @@ function NominationCard({ nomination, voted, closed, onSelect }) {
  </div>;
 }
 
-function CandidateDialog({ nomination, vote, busy, open, onClose, onChoose }) {
-  const dialog = useRef(null);
-  useEffect(() => { dialog.current.showModal(); }, []);
-  return <dialog ref={dialog} className="panel modal candidate-dialog" aria-labelledby="candidate-title"
-    onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="card-top"><span className="eyebrow">МОЗГОМАНИЯ · ТВОЙ ВЫБОР</span>
-      <button type="button" className="secondary" onClick={onClose} aria-label="Закрыть выбор кандидата">✕</button></div>
-    <h2 id="candidate-title">{nomination.title}</h2>
-    {nomination.description && <p>{nomination.description}</p>}
-    {vote ? <div className="voted"><span aria-hidden="true">✓</span> Твой голос: <strong>{nomination.candidates.find(candidate => candidate.id === vote.candidate_id)?.name}</strong></div>
-      : <form onSubmit={event => {
-        event.preventDefault();
-        const candidate = nomination.candidates.find(candidate => candidate.id === Number(new FormData(event.currentTarget).get("candidate")));
-        if (candidate) onChoose({ nomination, candidate });
-      }}>
-        <fieldset disabled={busy || !open}>
-          <legend className="sr-only">Кандидаты: {nomination.title}</legend>
-          {nomination.candidates.map(candidate => <label className="candidate-option" key={candidate.id}>
-            <input type="radio" name="candidate" value={candidate.id} required/>
-            <Avatar person={candidate} className="candidate-initial" /><span>{candidate.name}</span>
-          </label>)}
-          {nomination.candidates.length === 0 && <p>Кандидаты скоро появятся.</p>}
-          <button disabled={busy || !open || !nomination.candidates.length}>{open ? "Отдать голос →" : "Голосование закрыто"}</button>
-        </fieldset>
-        <small className="help">Выбери одного кандидата. После подтверждения голос нельзя изменить.</small>
-      </form>}
-  </dialog>;
-}
-
 export function VoterBoard({ state, busy, onChoose }) {
   const [selectedId, setSelectedId] = useState(null);
+  const board = useRef(null), previousId = useRef(null);
+  useEffect(() => {
+    if (selectedId === null && previousId.current !== null) {
+      board.current?.querySelector(`[data-nomination-id="${previousId.current}"]`)?.focus();
+    }
+    previousId.current = selectedId;
+  }, [selectedId]);
   const selected = state.nominations.find(nomination => nomination.id === selectedId);
-  return <section className="voting-board" aria-label="Новогодние номинации Мозгомании">
+  if (selected) return <BallotPage key={selected.id} nomination={selected}
+    voterId={state.user.id}
+    vote={state.votes.find(vote => vote.nomination_id === selected.id)} busy={busy} open={state.votingOpen}
+    onClose={() => setSelectedId(null)} onChoose={onChoose} />;
+  return <section ref={board} className="voting-board" aria-label="Новогодние номинации Мозгомании">
     <div className="nomination-grid">{state.nominations.map(nomination => <NominationCard key={nomination.id}
       nomination={nomination} voted={state.votes.some(vote => vote.nomination_id === nomination.id)}
       closed={!state.votingOpen} onSelect={() => setSelectedId(nomination.id)}/>)}</div>
-    {selected && <CandidateDialog key={selected.id} nomination={selected}
-      vote={state.votes.find(vote => vote.nomination_id === selected.id)} busy={busy} open={state.votingOpen}
-      onClose={() => setSelectedId(null)} onChoose={choice => { setSelectedId(null); onChoose(choice); }}/>} 
   </section>;
 }

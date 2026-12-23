@@ -4,7 +4,7 @@ import { assignAwards } from '../server/assignment.js';
 function event(matrix) {
   const nominations = matrix.map((_, i) => ({ id: i + 1 }));
   const participants = matrix[0].map((_, i) => ({ id: i + 101 }));
-  const results = matrix.flatMap((row, i) => row.map((votes, j) => ({ nomination_id: i + 1, candidate_id: j + 101, votes })));
+  const results = matrix.flatMap((row, i) => row.map((points, j) => ({ nomination_id: i + 1, candidate_id: j + 101, points })));
   return [nominations, participants, results];
 }
 test('maximizes total support rather than greedily awarding the first nomination', () => {
@@ -17,7 +17,7 @@ test('a local tie uses the assignment with the greatest global total', () => {
   assert.equal(result.totalScore, 15);
   assert.deepEqual(result.awards.map(a => a.userId), [102, 101]);
 });
-test('equal optima and zero votes are stable even if input rows are reordered', () => {
+test('equal optima and zero points are stable even if input rows are reordered', () => {
   const args = event([[0, 0, 0], [0, 0, 0]]);
   const first = assignAwards(...args);
   assert.deepEqual(assignAwards(args[0].toReversed(), args[1].toReversed(), args[2].toReversed()), first);

@@ -26,7 +26,7 @@ export function profileCropStyle(filename) {
 export function Avatar({ person, className = "avatar" }) {
   return <span className={`${className} profile-avatar`} aria-hidden="true">
     <span>{person.name.slice(0, 1)}</span>
-    {person.avatar && <img key={person.avatar} src={profileUrl(person.avatar)} style={profileCropStyle(person.avatar)} alt="" decoding="async"
+    {person.avatar && <img key={person.avatar} src={profileUrl(person.avatar)} style={profileCropStyle(person.avatar)} alt="" decoding="async" draggable={false}
       onError={event => { event.currentTarget.hidden = true; }} />}
   </span>;
 }

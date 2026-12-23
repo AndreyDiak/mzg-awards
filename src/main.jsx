@@ -11,6 +11,7 @@ import { UserPassword } from "./UserPassword.jsx";
 import { ProfilePicker } from "./ProfilePicker.jsx";
 import { VoterBoard } from "./VoterBoard.jsx";
 import { HolidayDecor, HolidayTree, FestiveGarland } from "./HolidayDecor.jsx";
+import { RANK_POINTS } from "../shared/voting-rules.js";
 
 async function api(path, body, method = "POST") {
   const response = await fetch(
@@ -78,7 +79,10 @@ function VoteConfirmation({ pending, busy, onCancel, onConfirm }) {
       }}
     >
       <span className="eyebrow">ТВОЙ ВЫБОР</span>
-      <h2 id="vote-title">{pending.candidate.name}</h2>
+      <h2 id="vote-title">Твои фавориты</h2>
+      <ol className="vote-confirmation-ranking">{pending.ranking.map((person, index) => <li key={person.id}>
+        <span>{person.name}</span><strong>{RANK_POINTS[index]} б.</strong>
+      </li>)}</ol>
       <p id="vote-description">
         Номинация «{pending.nomination.title}». После отправки изменить голос
         нельзя.
@@ -531,7 +535,7 @@ function App() {
             run(async () => {
               await api("/votes", {
                 nominationId: pendingVote.nomination.id,
-                candidateId: pendingVote.candidate.id,
+                ranking: pendingVote.ranking.map(person => person.id),
               });
               setPendingVote(null);
             }, "Твой голос принят. Спасибо!")

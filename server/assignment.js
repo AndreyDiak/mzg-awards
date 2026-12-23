@@ -5,10 +5,10 @@ export function assignAwards(nominations, participants, results) {
   const categories = [...nominations].sort((a, b) => a.id - b.id);
   if (!categories.length || !people.length || people.length > 15 || categories.length > people.length)
     throw new Error('Для награждения нужны номинации и не меньше участников, чем номинаций (максимум 15 участников).');
-  const points = new Map(results.map(row => [`${row.nomination_id}:${row.candidate_id}`, row.votes]));
+  const points = new Map(results.map(row => [`${row.nomination_id}:${row.candidate_id}`, row.points]));
   const scores = categories.map(n => people.map(p => points.get(`${n.id}:${p.id}`) ?? 0));
   if (scores.some(row => row.some(score => !Number.isSafeInteger(score) || score < 0)))
-    throw new Error('Некорректное количество голосов.');
+    throw new Error('Некорректное количество баллов.');
   const memo = new Map();
   function best(row, used) {
     if (row === categories.length) return 0;

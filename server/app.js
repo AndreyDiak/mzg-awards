@@ -8,6 +8,8 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { transaction } from "./db.js";
 import { hashPassword, verifyPassword } from "./password.js";
+import { RANK_LIMIT, RANK_POINTS } from "../shared/voting-rules.js";
+import { resultsQuery } from "./results.js";
 
 const cookieName = "mzg_awards_session";
 const sessionLifetime = 7 * 86400000;
@@ -203,7 +205,7 @@ export async function createApp(
       `SELECT n.*, (SELECT COALESCE(json_agg(json_build_object('id', u.id, 'name', u.name, 'avatar', u.avatar) ORDER BY u.id), '[]') FROM users u WHERE u.role = 'voter') AS candidates FROM nominations n ORDER BY n.id`,
     );
     const { rows: votes } = await pool.query(
-      "SELECT nomination_id, candidate_id FROM votes WHERE user_id = $1 ORDER BY nomination_id",
+      "SELECT nomination_id, candidate_id, array_remove(ARRAY[candidate_id, second_candidate_id, third_candidate_id], NULL) AS ranking FROM votes WHERE user_id = $1 ORDER BY nomination_id",
       [req.user.id],
     );
     res.json({
@@ -219,8 +221,12 @@ export async function createApp(
       "Организатор не участвует в голосовании.",
       403,
     );
-    const nominationId = id(req.body.nominationId),
-      candidateId = id(req.body.candidateId);
+    const nominationId = id(req.body.nominationId);
+    const rawRanking = req.body.ranking;
+    requireValue(Array.isArray(rawRanking) && rawRanking.length === RANK_LIMIT,
+      "Расставь трёх фаворитов.");
+    const ranking = rawRanking.map(value => id(value));
+    requireValue(new Set(ranking).size === ranking.length, "Каждый участник может занять только одно место.");
     await transaction(pool, async (client) => {
       await client.query("SELECT id FROM event_settings WHERE id = 1 FOR UPDATE");
       const {
@@ -233,16 +239,16 @@ export async function createApp(
       requireValue(
         (
           await client.query(
-            "SELECT 1 FROM users WHERE id = $1 AND role = 'voter' AND EXISTS (SELECT 1 FROM nominations WHERE id = $2)",
-            [candidateId, nominationId],
+            "SELECT id FROM users WHERE id = ANY($1::int[]) AND role = 'voter' AND EXISTS (SELECT 1 FROM nominations WHERE id = $2)",
+            [ranking, nominationId],
           )
-        ).rowCount,
+        ).rowCount === ranking.length,
         "Кандидат в этой номинации не найден.",
         404,
       );
       const result = await client.query(
-        "INSERT INTO votes(user_id, nomination_id, candidate_id) VALUES ($1, $2, $3) ON CONFLICT (user_id, nomination_id) DO NOTHING",
-        [req.user.id, nominationId, candidateId],
+        "INSERT INTO votes(user_id, nomination_id, candidate_id, second_candidate_id, third_candidate_id) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id, nomination_id) DO NOTHING",
+        [req.user.id, nominationId, ranking[0], ranking[1] ?? null, ranking[2] ?? null],
       );
       requireValue(
         result.rowCount,
@@ -415,16 +421,22 @@ export async function createApp(
       let results;
       if (rehearsal) {
         results = nominations.flatMap(nomination => {
-          const votes = Array(participants.length).fill(0);
-          for (let i = 0; i < participants.length; i++) votes[randomInt(participants.length)]++;
-          return participants.map((person, i) => ({ nomination_id: nomination.id, candidate_id: person.id, name: person.name, avatar: person.avatar, votes: votes[i] }));
+          const totals = participants.map(() => ({ votes: 0, points: 0 }));
+          for (let i = 0; i < participants.length; i++) {
+            const available = participants.map((_, index) => index);
+            for (const points of RANK_POINTS.slice(0, participants.length)) {
+              const [index] = available.splice(randomInt(available.length), 1);
+              totals[index].votes++;
+              totals[index].points += points;
+            }
+          }
+          return participants.map((person, i) => ({ nomination_id: nomination.id, candidate_id: person.id, name: person.name, avatar: person.avatar, ...totals[i] }));
         });
       } else {
-        ({ rows: results } = await client.query(
-          `SELECT n.id AS nomination_id, u.id AS candidate_id, u.name, u.avatar, count(v.user_id)::int AS votes FROM nominations n CROSS JOIN users u LEFT JOIN votes v ON v.candidate_id = u.id AND v.nomination_id = n.id WHERE u.role = 'voter' GROUP BY n.id, u.id ORDER BY n.id, votes DESC, u.id`
-        ));
+        ({ rows: results } = await client.query(resultsQuery));
       }
-      const castVotes = results.reduce((sum, row) => sum + row.votes, 0);
+      const castVotes = rehearsal ? nominations.length * participants.length
+        : (await client.query("SELECT count(*)::int AS total FROM votes")).rows[0].total;
       return { ...assignAwards(nominations, participants, results), nominations, participants, results,
         capturedAt: new Date().toISOString(), complete: castVotes === nominations.length * participants.length,
         simulation: rehearsal, demoParticipants };
@@ -434,7 +446,7 @@ export async function createApp(
   app.post("/api/admin/rehearsal", async (_req, res) => res.json(await ceremonySnapshot(true)));
   app.get("/api/admin/results", async (_req, res) => {
     const { rows } = await pool.query(
-      `SELECT n.id AS nomination_id, u.id AS candidate_id, u.name, u.avatar, count(v.user_id)::int AS votes FROM nominations n CROSS JOIN users u LEFT JOIN votes v ON v.candidate_id = u.id AND v.nomination_id = n.id WHERE u.role = 'voter' GROUP BY n.id, u.id ORDER BY n.id, votes DESC, u.id`,
+      resultsQuery,
     );
     res.json(rows);
   });

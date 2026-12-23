@@ -82,7 +82,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   assert.equal(demo.body.demoParticipants, true);
   assert.equal(demo.body.awards.length, 15);
   assert.equal(new Set(demo.body.awards.map(award => award.userId)).size, 15);
-  assert.equal(demo.body.results.reduce((sum, row) => sum + row.votes, 0), 225);
+  assert.equal(demo.body.results.reduce((sum, row) => sum + row.points, 0), 1800);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM users")).rows[0].total, 1);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 0);
 
@@ -251,7 +251,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   const third = await createVoter("third", "Третий участник");
   const refreshed = (await request("/state", { cookie: rootCookie })).body;
   assert.ok(refreshed.nominations.every(item => item.candidates.some(person => person.id === third.id)));
-  const vote = { nominationId: nomination.id, candidateId: firstCandidate.id };
+  const vote = { nominationId: nomination.id, ranking: [firstCandidate.id, secondCandidate.id, third.id] };
 
 
   assert.equal(
@@ -269,7 +269,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
       await request("/votes", {
         cookie: voterCookie,
         method: "POST",
-        body: { ...vote, candidateId: rootUser.id },
+        body: { ...vote, ranking: [rootUser.id, secondCandidate.id, third.id] },
       })
     ).status,
     404,
@@ -279,7 +279,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
       request("/votes", {
         cookie: voterCookie,
         method: "POST",
-        body: { ...vote, candidateId },
+        body: { ...vote, ranking: [candidateId, candidateId === firstCandidate.id ? secondCandidate.id : firstCandidate.id, third.id] },
       }),
     ),
   );
@@ -296,7 +296,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   );
   assert.deepEqual(
     (await request("/state", { cookie: voterCookie })).body.votes,
-    [{ nomination_id: nomination.id, candidate_id: selected }],
+    [{ nomination_id: nomination.id, candidate_id: selected, ranking: [selected, selected === firstCandidate.id ? secondCandidate.id : firstCandidate.id, third.id] }],
   );
   assert.deepEqual(
     (await request("/state", { cookie: secondCookie })).body.votes,
@@ -305,12 +305,13 @@ test("полный цикл премии с реальным PostgreSQL", async 
   const results = (await request("/admin/results", { cookie: rootCookie }))
     .body;
   assert.equal(results.find((row) => row.nomination_id === nomination.id && row.candidate_id === selected).votes, 1);
+  assert.equal(results.find((row) => row.nomination_id === nomination.id && row.candidate_id === selected).points, 5);
   assert.ok(results.filter(row => row.nomination_id === otherNomination.id).every(row => row.votes === 0));
   assert.equal((await request("/admin/ceremony", { cookie: voterCookie })).status, 403);
   const snapshot = (await request("/admin/ceremony", { cookie: rootCookie })).body;
   assert.equal(snapshot.awards.length, 2);
   assert.equal(new Set(snapshot.awards.map(a => a.userId)).size, 2);
-  assert.equal(snapshot.totalScore, 1);
+  assert.equal(snapshot.totalScore, 5);
   assert.equal(snapshot.complete, false);
   assert.ok(Number.isFinite(Date.parse(snapshot.capturedAt)));
   assert.ok(snapshot.participants.every(person => person.password_hash === undefined));
@@ -319,7 +320,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   const rehearsal = (await request("/admin/rehearsal", { cookie: rootCookie, method: "POST", body: {} })).body;
   assert.equal(rehearsal.simulation, true);
   assert.equal(rehearsal.demoParticipants, false);
-  assert.equal(rehearsal.results.reduce((sum, row) => sum + row.votes, 0), 6);
+  assert.equal(rehearsal.results.reduce((sum, row) => sum + row.points, 0), 48);
   assert.deepEqual((await request("/admin/results", { cookie: rootCookie })).body, results);
 
 
@@ -440,6 +441,6 @@ test("полный цикл премии с реальным PostgreSQL", async 
   assert.equal(
     (await pool.query("SELECT count(*)::int AS count FROM schema_migrations"))
       .rows[0].count,
-    5,
+    6,
   );
 });

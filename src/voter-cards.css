@@ -24,7 +24,7 @@
 .candidate-initial { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg,#e8c98a,#c6a9f5); color: #24202d; font-family: 'Lora',serif; }
 .candidate-dialog::backdrop { background: #100b20c9; backdrop-filter: blur(7px); }
 @media (max-width: 1000px) { .nomination-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 48px 36px; } }
-@media (max-width: 700px) { .nomination-scene { width: 100%; } .board-heading { flex-direction: column; align-items: start; gap: 10px; }.board-heading h2 { font-size: 26px; }.nomination-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 40px 28px; padding: 16px 3px 30px; } }
+@media (max-width: 760px) { .nomination-scene { width: 100%; } .board-heading { flex-direction: column; align-items: start; gap: 10px; }.board-heading h2 { font-size: 26px; }.nomination-grid { grid-template-columns: minmax(0,360px); justify-content: center; gap: 40px; padding: 16px 3px 30px; } }
 @media (max-width: 420px) { .nomination-grid { grid-template-columns: minmax(0,290px); justify-content: center; gap: 40px; } }
 
 .voting-board .nomination-scene .photo-ticket.square-tag .ticket-category { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: 3.9em; }

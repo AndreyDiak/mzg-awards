@@ -137,6 +137,6 @@ test("каталог обновляет старую базу без дубле�
   assert.equal(
     (await pool.query("SELECT count(*)::int AS total FROM schema_migrations"))
       .rows[0].total,
-    5,
+    6,
   );
 });
