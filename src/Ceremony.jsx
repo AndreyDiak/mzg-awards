@@ -81,7 +81,6 @@ export function Ceremony({ data, onClose }) {
         if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
         else stage.current?.requestFullscreen?.().catch(()=>{});
       }}>⛶</button></header>
-    <div className="show-status">{data.simulation ? (data.demoParticipants ? "РЕПЕТИЦИЯ · ТЕСТОВЫЕ УЧАСТНИКИ И ГОЛОСА" : "РЕПЕТИЦИЯ · СЛУЧАЙНЫЕ ГОЛОСА") : data.complete ? "ОФИЦИАЛЬНОЕ НАГРАЖДЕНИЕ" : "ОФИЦИАЛЬНЫЙ ПОКАЗ · ГОЛОСОВАНИЕ ЕЩЁ ИДЁТ"} · {new Date(data.capturedAt).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</div>
     {phase === "tree" ? <main className="show-tree-view">
       <div className="show-intro"><span className="show-kicker">ПРЕМИЯ МОЗГОМАНИИ</span><h1>{complete ? 'Все награды нашли своих.' : 'У каждого — свой момент.'}</h1></div>
       <div className="show-tree-canvas"><WinterTree/>
@@ -106,7 +105,7 @@ export function Ceremony({ data, onClose }) {
       <footer className="show-tree-footer"><span>Вручено {opened.size} из {data.awards.length}</span><div className="show-progress">{data.awards.map(a=><i key={a.nominationId} className={opened.has(a.nominationId)?'done':''}/>)}</div></footer>
     </main> : <main className="show-reveal-view" key={selected}>
       <button className="show-back show-quiet" onClick={back}>← К ёлке</button>
-      <span className="show-kicker">НОМИНАЦИЯ ВЕЧЕРА</span><h1 className="show-award-title">{nomination?.title}</h1><p className="show-award-description">{nomination?.description}</p>
+      <h1 className="show-award-title">{nomination?.title}</h1><p className="show-award-description">{nomination?.description}</p>
       {phase==='envelope'||phase==='opening' ? <div className={'show-envelope-scene '+(phase==='opening'?'is-opening':'')}>
         <div className="show-envelope" aria-hidden="true"><div className="show-envelope-letter">МозгоОскар<span>Твой момент славы</span></div><div className="show-envelope-front"/><div className="show-envelope-flap"/><span className="show-envelope-seal">М</span></div>
         <p className="show-suspense">{phase==='opening'?'Этот момент настал…':'Одна награда. Одна легенда.'}</p>
