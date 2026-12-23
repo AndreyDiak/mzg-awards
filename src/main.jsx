@@ -10,8 +10,10 @@ import { NominationLeaders } from "./NominationLeaders.jsx";
 import { UserPassword } from "./UserPassword.jsx";
 import { ProfilePicker } from "./ProfilePicker.jsx";
 import { VoterBoard } from "./VoterBoard.jsx";
-import { HolidayDecor, HolidayTree, FestiveGarland } from "./HolidayDecor.jsx";
+import { HolidayDecor, HolidayTree, FestiveGarland, LoginDecor } from "./HolidayDecor.jsx";
 import { RANK_POINTS } from "../shared/voting-rules.js";
+import { ProfilePage } from "./ProfilePage.jsx";
+import { Snowfall, useSnowfallPreference } from "./Snowfall.jsx";
 
 async function api(path, body, method = "POST") {
   const response = await fetch(
@@ -38,7 +40,7 @@ function Brand() {
     <a className="brand" href="/" aria-label="МозгоОскар — 2026 — главная">
       <img src="/logo.png" alt="" width="56" height="56" />
       <span>
-        🏆 МОЗГООСКАР — 2026<small>Премия за выдающиеся достижения в жизни команды МозгоМании.</small>
+        🏆 МОЗГООСКАР — 2026
       </span>
     </a>
   );
@@ -104,6 +106,7 @@ function VoteConfirmation({ pending, busy, onCancel, onConfirm }) {
   );
 }
 function App() {
+  const [snowEnabled, setSnowEnabled] = useSnowfallPreference();
   const [avatarUser, setAvatarUser] = useState(null);
   const [state, setState] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -117,6 +120,12 @@ function App() {
   const [winnerPreview, setWinnerPreview] = useState(null);
   const [pendingVote, setPendingVote] = useState(null);
   const [creatingUser, setCreatingUser] = useState(false);
+  const [page, setPage] = useState(() => window.location.hash === "#profile" ? "profile" : "voting");
+  useEffect(() => {
+    const navigate = () => setPage(window.location.hash === "#profile" ? "profile" : "voting");
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
   useEffect(() => {
     if (state?.user.role !== "root") return;
     let cancelled = false;
@@ -191,6 +200,8 @@ function App() {
       setUsers([]);
       setResults([]);
       setPendingVote(null);
+      setPage("voting");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -213,23 +224,18 @@ function App() {
   return (
     <>
       <HolidayDecor />
+      <Snowfall enabled={snowEnabled} />
       <header className="header">
         <FestiveGarland />
         <Brand />
         {state && (
-          <div className="account">
+          <a className="account profile-link" href="#profile" aria-label={`Профиль: ${state.user.name}`}
+            aria-current={page === "profile" ? "page" : undefined}>
             <Avatar person={state.user} />
-            <span>
-              {state.user.name}
-              <small>{root ? "Организатор" : "Участник голосования"}</small>
-            </span>
-            <button className="secondary" disabled={busy} onClick={logout}>
-              Выйти
-            </button>
-          </div>
+          </a>
         )}
       </header>
-      <main className={root ? "admin-workspace" : undefined}>
+      <main className={root && page !== "profile" ? "admin-workspace" : undefined}>
         {error && (
           <div className="message error" role="alert">
             {error}
@@ -251,7 +257,7 @@ function App() {
                 <br />
                 <em>своей звезды.</em>
               </h1>
-              <p>
+              <p className="login-intro-copy">
                 Выбираем тех, кто делает Мозгоманию особенной.
                 <br />
                 Твой голос — часть нашей общей истории.
@@ -262,6 +268,7 @@ function App() {
               </div>
             </section>
             <form className="panel login" onSubmit={login}>
+              <LoginDecor />
               <span className="eyebrow">МОЗГОМАНИЯ · НОВЫЙ ГОД</span>
               <h2>С праздником, свои!</h2>
               <Field
@@ -284,6 +291,8 @@ function App() {
               </button>
             </form>
           </div>
+        ) : page === "profile" ? (
+          <ProfilePage state={state} busy={busy} onLogout={logout} snowEnabled={snowEnabled} onSnowChange={setSnowEnabled} />
         ) : (
           <>
             {root ? (
@@ -491,22 +500,15 @@ function App() {
                       премии.
                     </div>
                   )}
-                <button
-                  className="secondary refresh"
-                  disabled={busy}
-                  onClick={() => run(async () => {})}
-                >
-                  Обновить номинации
-                </button>
               </>
             )}
           </>
         )}
       </main>
-      <footer>
+      {(!state || root || page === "profile") && <footer>
         <span>Мозгомания</span>
         <span>У каждого есть повод для аплодисментов ✦</span>
-      </footer>
+      </footer>}
       {creatingUser && <CreateUserDialog request={api} limitReached={participantLimitReached}
         onClose={() => setCreatingUser(false)} onCreated={async () => {
           setCreatingUser(false);

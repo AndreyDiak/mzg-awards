@@ -1,0 +1,7 @@
+.global-snowfall { position: fixed; inset: 0; z-index: 1000; overflow: hidden; pointer-events: none; contain: strict; }
+.global-snowfall > span { position: absolute; top: -16px; width: var(--snow-size); height: var(--snow-size); border-radius: 50%; background: #fff8f1; box-shadow: 0 0 4px #fff5; opacity: var(--snow-opacity); animation: snowfall-descent var(--snow-duration) var(--snow-delay) linear infinite; }
+@keyframes snowfall-descent {
+  from { transform: translate3d(0, -16px, 0); }
+  to { transform: translate3d(var(--snow-drift), calc(100dvh + 32px), 0); }
+}
+@media (max-width: 760px) { .global-snowfall > span:nth-child(n + 25) { display: none; } }

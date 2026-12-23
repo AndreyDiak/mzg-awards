@@ -1,0 +1,38 @@
+.header .brand { min-width: 0; }
+.header .account.profile-link { flex: 0 0 auto; align-self: center; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.profile-link .avatar { width: 44px; height: 44px; }
+.profile-link[aria-current="page"] .avatar { outline: 2px solid #e8c98a; outline-offset: 3px; }
+.profile-page { max-width: 520px; margin: auto; }
+.profile-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 1rem; color: #e8c98a; font-size: .9rem; }
+.profile-panel { text-align: center; padding: 2rem; }
+.profile-page-avatar { width: 100px; height: 100px; margin-bottom: 1.25rem; border: 2px solid #e8c98a; border-radius: 50%; color: #24202d; background: linear-gradient(135deg, #e8c98a, #c6a9f5); font: 500 2.5rem "Lora", Georgia, serif; }
+.profile-panel h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); overflow-wrap: anywhere; }
+.profile-login { margin-top: .5rem; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.profile-progress { margin: 2rem 0; text-align: left; }
+.profile-progress-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.profile-progress-heading h2 { font: 500 1rem "Golos Text", sans-serif; }
+.profile-progress-heading strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; color: #e8c98a; }
+.profile-progress-heading strong span { color: var(--muted); font-size: 1rem; font-weight: 400; }
+.profile-progress-slider { position: relative; margin: 1.2rem 0; height: 12px; }
+.profile-progress-slider progress { display: block; width: 100%; height: 12px; overflow: hidden; border: 0; border-radius: 10px; appearance: none; background: #ffffff16; }
+.profile-progress-slider progress::-webkit-progress-bar { background: #ffffff16; border-radius: 10px; }
+.profile-progress-slider progress::-webkit-progress-value { background: linear-gradient(90deg, #b499d3, #e8c98a); border-radius: 10px; }
+.profile-progress-slider progress::-moz-progress-bar { background: linear-gradient(90deg, #b499d3, #e8c98a); border-radius: 10px; }
+.profile-progress-thumb { position: absolute; top: -4px; left: clamp(0px, calc(var(--progress) - 10px), calc(100% - 20px)); width: 20px; height: 20px; border: 3px solid #fff1d2; border-radius: 50%; background: #d3b678; box-shadow: 0 2px 6px #0005; pointer-events: none; }
+.profile-logout { width: 100%; min-height: 48px; margin-top: 1.25rem; }
+.profile-snow-setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.25rem; margin-top: 1.5rem; border-top: 1px solid #ffffff21; text-align: left; font-size: .95rem; }
+.profile-snow-toggle { flex-shrink: 0; width: 64px; height: 44px; padding: 6px; border: 1px solid #ffffff30; border-radius: 999px; background: #41394d; box-shadow: none; }
+.profile-snow-toggle span { display: block; width: 28px; height: 28px; border-radius: 50%; background: #e6deee; box-shadow: 0 2px 5px #0003; transition: transform .18s ease, background .18s; }
+.profile-snow-toggle[aria-checked="true"] { background: #bca26d; border-color: #e8c98a; }
+.profile-snow-toggle[aria-checked="true"] span { transform: translateX(22px); background: #fff4d8; }
+.profile-snow-toggle:hover:not(:disabled) { transform: none; background: #51465f; }
+.profile-snow-toggle[aria-checked="true"]:hover:not(:disabled) { background: #cbb27f; }
+@media (max-width: 760px) {
+  .header { flex-wrap: nowrap; align-items: center; gap: 12px; }
+  .header .brand { flex: 1; gap: 10px; }
+  .header .brand > span { font-size: clamp(.72rem, 3.4vw, 1rem); line-height: 1.25; }
+  .header .brand img { width: 40px; height: 40px; }
+  .header .account.profile-link { gap: 0; }
+  .profile-page { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .profile-panel { padding: 1.5rem; }
+}

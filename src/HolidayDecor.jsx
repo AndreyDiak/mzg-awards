@@ -2,12 +2,32 @@ import React, { useId } from "react";
 import "./garland-lights.css";
 import { MemoryBackdrop, usePhotoMemories } from "./PhotoMemories.jsx";
 import "./photo-memories.css";
+import "./login-festive.css";
 
 export function HolidayDecor() {
   const memories = usePhotoMemories(true);
-  return <><MemoryBackdrop memories={memories}/><div className="holiday-decor" aria-hidden="true">
-    <div className="snowfall">{Array.from({length:18},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,top:`${(i*19)%100}%`,fontSize:`${12+(i%4)*8}px`,animationDelay:`-${i*1.7}s`}}>{i%3?'❄':'✧'}</span>)}</div>
-  </div></>;
+  return <MemoryBackdrop memories={memories}/>;
+}
+
+export function LoginDecor() {
+  return <div className="login-decor" aria-hidden="true">
+    <svg className="login-tinsel" viewBox="0 0 600 64" preserveAspectRatio="none" fill="none">
+      <path d="M-10 15 Q150 40 300 25 T610 15" stroke="#153f36" strokeWidth="12" strokeLinecap="round" />
+      {Array.from({ length: 112 }, (_, index) => {
+        const x = index * 5.4;
+        const y = 16 + Math.sin(x / 600 * Math.PI) * 11;
+        const lean = index % 2 ? 6 : -6;
+        const length = 8 + index * 7 % 12;
+        return <path key={index} d={`M${x} ${y}l${lean} -${length}M${x} ${y}l${-lean} ${length + 2}`}
+          stroke={['#6fae94', '#a8cfb4', '#335f4b', '#d2bd7c', '#568c78', '#d5ddd1'][index % 6]} strokeWidth="2" strokeLinecap="round" />;
+      })}
+      <path d="M0 16 Q150 40 300 25 T600 16" stroke="#e8c98a" strokeWidth="1" strokeDasharray="1 13" strokeLinecap="round" />
+    </svg>
+    {['berry', 'gold', 'violet'].map((color, index) => <span key={color} className={`login-bauble bauble-${color}`} style={{ "--bauble-index": index }}>
+      <span className="login-bauble-string" /><span className="login-bauble-cap" />
+      <span className="login-bauble-ball"><svg viewBox="0 0 64 64" fill="none"><path d="M32 10v44M13 21l38 22M13 43l38-22M25 15l7 7 7-7M25 49l7-7 7 7M14 30l10-3-1-10M50 34l-10 3 1 10M14 34l10 3-1 10M50 30l-10-3 1-10" /></svg></span>
+    </span>)}
+  </div>;
 }
 
 export function HolidayTree() {
