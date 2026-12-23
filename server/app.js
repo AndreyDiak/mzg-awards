@@ -421,13 +421,14 @@ export async function createApp(
       let results;
       if (rehearsal) {
         results = nominations.flatMap(nomination => {
-          const totals = participants.map(() => ({ votes: 0, points: 0 }));
+          const totals = participants.map(() => ({ votes: 0, points: 0, places: Array(RANK_LIMIT).fill(0) }));
           for (let i = 0; i < participants.length; i++) {
             const available = participants.map((_, index) => index);
-            for (const points of RANK_POINTS.slice(0, participants.length)) {
+            for (const [rank, points] of RANK_POINTS.slice(0, participants.length).entries()) {
               const [index] = available.splice(randomInt(available.length), 1);
               totals[index].votes++;
               totals[index].points += points;
+              totals[index].places[rank]++;
             }
           }
           return participants.map((person, i) => ({ nomination_id: nomination.id, candidate_id: person.id, name: person.name, avatar: person.avatar, ...totals[i] }));

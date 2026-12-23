@@ -83,6 +83,11 @@ test("полный цикл премии с реальным PostgreSQL", async 
   assert.equal(demo.body.awards.length, 15);
   assert.equal(new Set(demo.body.awards.map(award => award.userId)).size, 15);
   assert.equal(demo.body.results.reduce((sum, row) => sum + row.points, 0), 1800);
+  for (const row of demo.body.results) {
+    assert.equal(row.places.length, 3);
+    assert.equal(row.places.reduce((sum, count) => sum + count, 0), row.votes);
+    assert.equal(row.places[0] * 5 + row.places[1] * 2 + row.places[2], row.points);
+  }
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM users")).rows[0].total, 1);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 0);
 

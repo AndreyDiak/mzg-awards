@@ -70,6 +70,7 @@ test("ranked ballots require exactly three favorites and tally 5/2/1 everywhere"
   assert.deepEqual(saved.ranking, [a.id, b.id, c.id]);
   let results = (await request("/admin/results", root)).body.filter(row => row.nomination_id === n1.id);
   assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).points), [5, 2, 1, 0]);
+  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).places), [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]);
   assert.equal((await cast(a.cookie, [c.id, b.id, a.id])).status, 409);
   assert.deepEqual((await request("/state", a.cookie)).body.votes[0], saved);
   assert.equal((await cast(b.cookie, [c.id, b.id, a.id])).status, 201);
@@ -77,6 +78,7 @@ test("ranked ballots require exactly three favorites and tally 5/2/1 everywhere"
   assert.equal((await cast(d.cookie, [a.id, d.id, c.id])).status, 201);
   results = (await request("/admin/results", root)).body.filter(row => row.nomination_id === n1.id);
   assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).points), [11, 6, 8, 7]);
+  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).places), [[2, 0, 1], [0, 3, 0], [1, 0, 3], [1, 1, 0]]);
   assert.equal(results[0].candidate_id, a.id); // 3 mentions with first places beat 4 lower-ranked mentions.
   assert.equal(results.find(row => row.candidate_id === b.id).votes, 3);
   assert.equal((await request("/admin/ceremony", root)).body.complete, false);
@@ -90,6 +92,9 @@ test("ranked ballots require exactly three favorites and tally 5/2/1 everywhere"
   const snapshot = (await request("/admin/ceremony", root)).body;
   assert.equal(snapshot.complete, true); // Completion counts submitted ballots, not points or choices.
   assert.equal(snapshot.totalScore, 36);
+  const award = snapshot.awards.find(row => row.nominationId === n1.id);
+  assert.equal(award.userId, c.id); // The assigned winner can differ from the local points leader.
+  assert.deepEqual(snapshot.results.find(row => row.nomination_id === n1.id && row.candidate_id === award.userId).places, [1, 0, 3]);
   assert.deepEqual(snapshot.results, (await request("/admin/results", root)).body);
   assert.equal(snapshot.results.reduce((sum, row) => sum + row.points, 0), 96);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 12);
@@ -113,5 +118,7 @@ test("upgrade keeps old single votes as first-place choices", async t => {
   assert.equal(vote.second_candidate_id, null);
   assert.equal(vote.third_candidate_id, null);
   const { rows: results } = await pool.query(resultsQuery);
-  assert.equal(results.find(row => row.nomination_id === nomination.id).points, 5);
+  const result = results.find(row => row.nomination_id === nomination.id);
+  assert.equal(result.points, 5);
+  assert.deepEqual(result.places, [1, 0, 0]);
 });
