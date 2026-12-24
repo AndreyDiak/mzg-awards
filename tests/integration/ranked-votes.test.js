@@ -59,47 +59,54 @@ test("ranked ballots require exactly three favorites and tally 5/2/1 everywhere"
   for (const ranking of [[], null, {}, [a.id], [a.id, b.id], [a.id, a.id, b.id], [a.id, b.id, c.id, d.id], [a.id, b.id, null], [a.id, b.id, 0], [a.id, b.id, 1.5], [a.id, b.id, "abc"]]) {
     assert.equal((await cast(a.cookie, ranking)).status, 400, JSON.stringify(ranking));
   }
-  assert.equal((await cast(a.cookie, [a.id, b.id, rootId])).status, 404);
-  assert.equal((await cast(a.cookie, [a.id, b.id, 2147483647])).status, 404);
-  assert.equal((await cast(a.cookie, [a.id, b.id, c.id], 2147483647)).status, 404);
+  for (const ranking of [[a.id, b.id, c.id], [b.id, a.id, c.id], [b.id, c.id, a.id], [b.id, c.id, String(a.id)]]) {
+    const response = await cast(a.cookie, ranking);
+    assert.equal(response.status, 400);
+    assert.match(response.body.error, /за себя/);
+  }
+  assert.equal((await cast(a.cookie, [b.id, c.id, rootId])).status, 404);
+  assert.equal((await cast(a.cookie, [b.id, c.id, 2147483647])).status, 404);
+  assert.equal((await cast(a.cookie, [b.id, c.id, d.id], 2147483647)).status, 404);
   assert.equal((await request("/votes", a.cookie, "POST", { nominationId: n1.id, candidateId: a.id })).status, 400);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 0);
 
-  assert.equal((await cast(a.cookie, [a.id, b.id, c.id])).status, 201);
+  assert.equal((await cast(a.cookie, [b.id, c.id, d.id])).status, 201);
   const saved = (await request("/state", a.cookie)).body.votes[0];
-  assert.deepEqual(saved.ranking, [a.id, b.id, c.id]);
+  assert.deepEqual(saved.ranking, [b.id, c.id, d.id]);
   let results = (await request("/admin/results", root)).body.filter(row => row.nomination_id === n1.id);
-  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).points), [5, 2, 1, 0]);
-  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).places), [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]);
-  assert.equal((await cast(a.cookie, [c.id, b.id, a.id])).status, 409);
+  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).points), [0, 5, 2, 1]);
+  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).places), [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+  assert.equal((await cast(a.cookie, [d.id, c.id, b.id])).status, 409);
   assert.deepEqual((await request("/state", a.cookie)).body.votes[0], saved);
-  assert.equal((await cast(b.cookie, [c.id, b.id, a.id])).status, 201);
-  assert.equal((await cast(c.cookie, [d.id, b.id, c.id])).status, 201);
-  assert.equal((await cast(d.cookie, [a.id, d.id, c.id])).status, 201);
+  assert.equal((await cast(b.cookie, [c.id, a.id, d.id])).status, 201);
+  assert.equal((await cast(c.cookie, [d.id, b.id, a.id])).status, 201);
+  assert.equal((await cast(d.cookie, [a.id, b.id, c.id])).status, 201);
   results = (await request("/admin/results", root)).body.filter(row => row.nomination_id === n1.id);
-  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).points), [11, 6, 8, 7]);
-  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).places), [[2, 0, 1], [0, 3, 0], [1, 0, 3], [1, 1, 0]]);
-  assert.equal(results[0].candidate_id, a.id); // 3 mentions with first places beat 4 lower-ranked mentions.
+  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).points), [8, 9, 8, 7]);
+  assert.deepEqual(users.map(user => results.find(row => row.candidate_id === user.id).places), [[1, 1, 1], [1, 2, 0], [1, 1, 1], [1, 0, 2]]);
+  assert.equal(results[0].candidate_id, b.id);
   assert.equal(results.find(row => row.candidate_id === b.id).votes, 3);
   assert.equal((await request("/admin/ceremony", root)).body.complete, false);
 
-  const race = await Promise.all([cast(a.cookie, [a.id, b.id, c.id], n2.id), cast(a.cookie, [a.id, b.id, c.id], n2.id)]);
+  const race = await Promise.all([cast(a.cookie, [b.id, c.id, d.id], n2.id), cast(a.cookie, [b.id, c.id, d.id], n2.id)]);
   assert.deepEqual(race.map(response => response.status).sort(), [201, 409]);
   for (const user of users) {
-    if (user !== a) assert.equal((await cast(user.cookie, [a.id, b.id, c.id], n2.id)).status, 201);
-    assert.equal((await cast(user.cookie, [a.id, b.id, c.id], n3.id)).status, 201);
+    const ranking = users.filter(candidate => candidate.id !== user.id).map(candidate => candidate.id);
+    if (user !== a) assert.equal((await cast(user.cookie, ranking, n2.id)).status, 201);
+    assert.equal((await cast(user.cookie, ranking, n3.id)).status, 201);
   }
   const snapshot = (await request("/admin/ceremony", root)).body;
   assert.equal(snapshot.complete, true); // Completion counts submitted ballots, not points or choices.
-  assert.equal(snapshot.totalScore, 36);
+  assert.equal(snapshot.totalScore, 32);
   const award = snapshot.awards.find(row => row.nominationId === n1.id);
   assert.equal(award.userId, c.id); // The assigned winner can differ from the local points leader.
-  assert.deepEqual(snapshot.results.find(row => row.nomination_id === n1.id && row.candidate_id === award.userId).places, [1, 0, 3]);
-  assert.deepEqual(award.supporters, [[b.id], [], [a.id, c.id, d.id]]);
+  assert.deepEqual(snapshot.results.find(row => row.nomination_id === n1.id && row.candidate_id === award.userId).places, [1, 1, 1]);
+  assert.deepEqual(award.supporters, [[b.id], [a.id], [d.id]]);
   for (const item of snapshot.awards) {
     const row = snapshot.results.find(row => row.nomination_id === item.nominationId && row.candidate_id === item.userId);
     assert.deepEqual(item.supporters.map(people => people.length), row.places);
     assert.equal(new Set(item.supporters.flat()).size, item.supporters.flat().length);
+    assert.ok(!item.supporters.flat().includes(item.userId));
   }
   const ownState = (await request("/state", a.cookie)).body;
   assert.equal(ownState.awards, undefined);

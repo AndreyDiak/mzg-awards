@@ -93,6 +93,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
     assert.deepEqual(award.supporters.map(people => people.length), row.places);
     assert.equal(new Set(award.supporters.flat()).size, award.supporters.flat().length);
     assert.ok(award.supporters.flat().every(id => demo.body.participants.some(person => person.id === id)));
+    assert.ok(!award.supporters.flat().includes(award.userId));
   }
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM users")).rows[0].total, 1);
   assert.equal((await pool.query("SELECT count(*)::int AS total FROM votes")).rows[0].total, 0);
@@ -259,10 +260,18 @@ test("полный цикл премии с реальным PostgreSQL", async 
   assert.equal((await request(`/admin/nominations/${nomination.id}/candidates`, {
     method: "POST", cookie: rootCookie, body: { name: "Отдельный кандидат" },
   })).status, 404);
+  const smallRehearsal = await request("/admin/rehearsal", { cookie: rootCookie, method: "POST", body: {} });
+  assert.equal(smallRehearsal.status, 200);
+  assert.equal(smallRehearsal.body.demoParticipants, true);
+  assert.equal(smallRehearsal.body.participants.length, 4);
+  assert.equal(smallRehearsal.body.results.reduce((sum, row) => sum + row.points, 0), 64);
+  assert.ok(smallRehearsal.body.awards.every(award => !award.supporters.flat().includes(award.userId)));
+  assert.equal((await pool.query("SELECT count(*)::int AS total FROM users WHERE role = 'voter'")).rows[0].total, 2);
   const third = await createVoter("third", "Третий участник");
+  const fourth = await createVoter("fourth", "Четвёртый участник");
   const refreshed = (await request("/state", { cookie: rootCookie })).body;
   assert.ok(refreshed.nominations.every(item => item.candidates.some(person => person.id === third.id)));
-  const vote = { nominationId: nomination.id, ranking: [firstCandidate.id, secondCandidate.id, third.id] };
+  const vote = { nominationId: nomination.id, ranking: [firstCandidate.id, third.id, fourth.id] };
 
 
   assert.equal(
@@ -286,11 +295,11 @@ test("полный цикл премии с реальным PostgreSQL", async 
     404,
   );
   const race = await Promise.all(
-    [firstCandidate.id, secondCandidate.id].map((candidateId) =>
+    [second.id, third.id].map((candidateId) =>
       request("/votes", {
         cookie: voterCookie,
         method: "POST",
-        body: { ...vote, ranking: [candidateId, candidateId === firstCandidate.id ? secondCandidate.id : firstCandidate.id, third.id] },
+        body: { ...vote, ranking: [candidateId, candidateId === second.id ? third.id : second.id, fourth.id] },
       }),
     ),
   );
@@ -299,7 +308,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   assert.equal((await deleteParticipant(voter.id)).status, 409);
   assert.equal((await pool.query("SELECT 1 FROM users WHERE id = $1", [third.id])).rowCount, 1);
   const selected =
-    race[0].status === 201 ? firstCandidate.id : secondCandidate.id;
+    race[0].status === 201 ? second.id : third.id;
   assert.equal(
     (await pool.query("SELECT count(*)::int AS count FROM votes")).rows[0]
       .count,
@@ -307,7 +316,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   );
   assert.deepEqual(
     (await request("/state", { cookie: voterCookie })).body.votes,
-    [{ nomination_id: nomination.id, candidate_id: selected, ranking: [selected, selected === firstCandidate.id ? secondCandidate.id : firstCandidate.id, third.id] }],
+    [{ nomination_id: nomination.id, candidate_id: selected, ranking: [selected, selected === second.id ? third.id : second.id, fourth.id] }],
   );
   assert.deepEqual(
     (await request("/state", { cookie: secondCookie })).body.votes,
@@ -331,7 +340,7 @@ test("полный цикл премии с реальным PostgreSQL", async 
   const rehearsal = (await request("/admin/rehearsal", { cookie: rootCookie, method: "POST", body: {} })).body;
   assert.equal(rehearsal.simulation, true);
   assert.equal(rehearsal.demoParticipants, false);
-  assert.equal(rehearsal.results.reduce((sum, row) => sum + row.points, 0), 48);
+  assert.equal(rehearsal.results.reduce((sum, row) => sum + row.points, 0), 64);
   assert.deepEqual((await request("/admin/results", { cookie: rootCookie })).body, results);
 
 

@@ -55,8 +55,9 @@ export function BallotPage({ nomination, voterId, vote, busy, open, onClose, onC
   const carousel = useRef(null);
   const [carouselEdges, setCarouselEdges] = useState({ start: true, end: true });
   const storageKey = `mzg:ranking:${voterId}:${nomination.id}`;
+  const candidates = nomination.candidates.filter(candidate => candidate.id !== voterId);
   const [draft, setDraft] = useState(() => {
-    try { return restoreRanking(localStorage.getItem(storageKey), nomination.candidates); }
+    try { return restoreRanking(localStorage.getItem(storageKey), candidates); }
     catch { return emptyRanking(); }
   });
   const [selected, setSelected] = useState(null);
@@ -64,7 +65,7 @@ export function BallotPage({ nomination, voterId, vote, busy, open, onClose, onC
   const [active, setActive] = useState(null);
   const [dragSize, setDragSize] = useState(null);
   const [message, setMessage] = useState("");
-  const availableIds = new Set(nomination.candidates.map(candidate => candidate.id));
+  const availableIds = new Set(candidates.map(candidate => candidate.id));
   const slots = vote ? emptyRanking().map((_, index) => vote.ranking[index] ?? null)
     : draft.map(id => availableIds.has(id) ? id : null);
   const disabled = busy || !open || Boolean(vote);
@@ -107,7 +108,7 @@ export function BallotPage({ nomination, voterId, vote, busy, open, onClose, onC
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => { element.removeEventListener("scroll", update); observer.disconnect(); };
-  }, [nomination.candidates.length]);
+  }, [candidates.length]);
 
   function scrollCandidates(direction) {
     const element = carousel.current;
@@ -116,7 +117,7 @@ export function BallotPage({ nomination, voterId, vote, busy, open, onClose, onC
   }
 
   function place(id, target) {
-    if (disabled || !person(id)) return;
+    if (disabled || id === voterId || !person(id)) return;
     setDraft(old => placeCandidate(old, id, target));
     setSelected(null);
     setTargetRank(null);
@@ -191,7 +192,7 @@ export function BallotPage({ nomination, voterId, vote, busy, open, onClose, onC
             <CandidatePool disabled={disabled}>
               <div ref={carousel} id="ballot-candidates" className={'ballot-people' + (active !== null ? ' is-dragging' : '')}
                 role="region" aria-roledescription="карусель" aria-labelledby="ballot-candidates-title" tabIndex={0}>
-                {nomination.candidates.map(candidate => {
+                {candidates.map(candidate => {
                 const index = slots.indexOf(candidate.id);
                 return index === -1 ? <PersonCard key={candidate.id} person={candidate} disabled={disabled}
                   selected={selected === candidate.id} onSelect={chooseFromPool} />
@@ -199,7 +200,7 @@ export function BallotPage({ nomination, voterId, vote, busy, open, onClose, onC
                     onClick={() => place(candidate.id, null)} aria-label={`Убрать ${candidate.name} из фаворитов`}>
                     <Avatar person={candidate} className="ballot-portrait" /><strong>{candidate.name}</strong><small>✓ {index + 1} место</small></button>;
               })}</div>
-              {!nomination.candidates.length && <p className="ballot-choice-help">Участники скоро появятся.</p>}
+              {!candidates.length && <p className="ballot-choice-help">Участники скоро появятся.</p>}
             </CandidatePool>
           </div>
         </div>

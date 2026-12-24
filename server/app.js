@@ -227,6 +227,7 @@ export async function createApp(
       "Расставь трёх фаворитов.");
     const ranking = rawRanking.map(value => id(value));
     requireValue(new Set(ranking).size === ranking.length, "Каждый участник может занять только одно место.");
+    requireValue(!ranking.includes(req.user.id), "Голосовать за себя нельзя.");
     await transaction(pool, async (client) => {
       await client.query("SELECT id FROM event_settings WHERE id = 1 FOR UPDATE");
       const {
@@ -404,13 +405,14 @@ export async function createApp(
       requireValue(nominations.length > 0 && nominations.length <= 15,
         "Для награждения нужны от 1 до 15 номинаций.", 409);
       let demoParticipants = false;
-      if (rehearsal && participants.length < nominations.length) {
+      const minimumParticipants = Math.max(nominations.length, RANK_LIMIT + 1);
+      if (rehearsal && participants.length < minimumParticipants) {
         demoParticipants = true;
         const profiles = await listProfiles(profileDirectory);
         const usedPhotos = new Set(participants.map(person => person.avatar));
         const available = profiles.filter(photo => !usedPhotos.has(photo));
         let index = 0;
-        while (participants.length < nominations.length) {
+        while (participants.length < minimumParticipants) {
           const photo = available[index];
           participants.push({ id: -index-1, name: photo ? photo.replace(/\.[^.]+$/, "") : `Участник ${index+1}`, avatar: photo || null });
           index++;
@@ -424,9 +426,9 @@ export async function createApp(
         results = nominations.flatMap(nomination => {
           const totals = participants.map(() => ({ votes: 0, points: 0, places: Array(RANK_LIMIT).fill(0) }));
           for (let i = 0; i < participants.length; i++) {
-            const available = participants.map((_, index) => index);
+            const available = participants.map((_, index) => index).filter(index => index !== i);
             const ranking = [];
-            for (const [rank, points] of RANK_POINTS.slice(0, participants.length).entries()) {
+            for (const [rank, points] of RANK_POINTS.entries()) {
               const [index] = available.splice(randomInt(available.length), 1);
               ranking.push(participants[index].id);
               totals[index].votes++;

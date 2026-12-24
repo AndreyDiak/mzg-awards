@@ -23,5 +23,6 @@ test("phone draft survives reopening and drops stale or repeated candidates", ()
   const people = [1, 2, 3].map(id => ({ id }));
   assert.deepEqual(restoreRanking('[3,1,2]', people), [3, 1, 2]);
   assert.deepEqual(restoreRanking('[1,1,99]', people), [1, null, null]);
+  assert.deepEqual(restoreRanking('[2,1,3]', people.filter(person => person.id !== 1)), [2, null, 3]);
   for (const raw of [null, '{}', 'invalid', '[1,2]']) assert.deepEqual(restoreRanking(raw, people), emptyRanking());
 });
