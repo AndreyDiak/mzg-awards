@@ -461,6 +461,6 @@ test("полный цикл премии с реальным PostgreSQL", async 
   assert.equal(
     (await pool.query("SELECT count(*)::int AS count FROM schema_migrations"))
       .rows[0].count,
-    6,
+    7,
   );
 });

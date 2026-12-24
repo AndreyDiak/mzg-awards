@@ -20,6 +20,9 @@
 .profile-progress-slider progress::-moz-progress-bar { background: linear-gradient(90deg, #b499d3, #e8c98a); border-radius: 10px; }
 .profile-progress-thumb { position: absolute; top: -4px; left: clamp(0px, calc(var(--progress) - 10px), calc(100% - 20px)); width: 20px; height: 20px; border: 3px solid #fff1d2; border-radius: 50%; background: #d3b678; box-shadow: 0 2px 6px #0005; pointer-events: none; }
 .profile-logout { width: 100%; min-height: 48px; margin-top: 1.25rem; }
+.profile-reset-section { margin: 1.25rem 0; }
+.profile-reset-section .profile-reset { width: 100%; min-height: 48px; color: #f0c2d0; border-color: #b9758d66; }
+.profile-reset-section p { margin-top: .6rem; color: var(--muted); font-size: .75rem; line-height: 1.5; }
 .profile-snow-setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.25rem; margin-top: 1.5rem; border-top: 1px solid #ffffff21; text-align: left; font-size: .95rem; }
 .profile-snow-toggle { flex-shrink: 0; width: 64px; height: 44px; padding: 6px; border: 1px solid #ffffff30; border-radius: 999px; background: #41394d; box-shadow: none; }
 .profile-snow-toggle span { display: block; width: 28px; height: 28px; border-radius: 50%; background: #e6deee; box-shadow: 0 2px 5px #0003; transition: transform .18s ease, background .18s; }

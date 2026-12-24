@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Avatar } from "./Avatar.jsx";
 import "./profile-page.css";
 
-export function ProfilePage({ state, busy, onLogout, snowEnabled, onSnowChange }) {
+export function ProfilePage({ state, busy, onLogout, onResetVotes, snowEnabled, onSnowChange }) {
   const heading = useRef(null);
   const nominationIds = new Set(state.nominations.map(nomination => nomination.id));
   const completed = new Set(state.votes.filter(vote => nominationIds.has(vote.nomination_id)).map(vote => vote.nomination_id)).size;
@@ -24,6 +24,13 @@ export function ProfilePage({ state, busy, onLogout, snowEnabled, onSnowChange }
           <progress value={completed} max={Math.max(total, 1)} aria-label={`Проголосовано в ${completed} из ${total} номинаций`} />
           <span className="profile-progress-thumb" aria-hidden="true" />
         </div>
+      </div>}
+      {state.user.role === "voter" && <div className="profile-reset-section">
+        <button type="button" className="secondary profile-reset" disabled={busy || state.voteResetUsed || completed === 0}
+          onClick={() => {
+            if (window.confirm("Отменить все свои голоса и начать заново? Это можно сделать только один раз. После повторного голосования отменить выбор уже не получится.")) onResetVotes();
+          }}>Отменить все голоса</button>
+        <p>{state.voteResetUsed ? "Повторное голосование уже использовано." : "Можно начать голосование заново один раз."}</p>
       </div>}
       <div className="profile-snow-setting">
         <span id="profile-snow-label">Падающий снег</span>

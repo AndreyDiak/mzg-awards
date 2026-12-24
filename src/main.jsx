@@ -174,6 +174,7 @@ function App() {
       await action();
       await refresh();
       setNotice(message);
+      return true;
     } catch (error) {
       setPendingVote(null);
       if (error.status === 401) {
@@ -181,6 +182,7 @@ function App() {
         setPendingVote(null);
       }
       setError(error.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -208,6 +210,21 @@ function App() {
       setBusy(false);
     }
   }
+  async function resetVotes() {
+    const userId = state.user.id;
+    const reset = await run(async () => {
+      await api("/votes/reset", {});
+      setState(previous => previous ? { ...previous, votes: [], voteResetUsed: true, catalogLocked: true } : previous);
+      try {
+        const prefix = `mzg:ranking:${userId}:`;
+        for (let index = localStorage.length - 1; index >= 0; index--) {
+          const key = localStorage.key(index);
+          if (key?.startsWith(prefix)) localStorage.removeItem(key);
+        }
+      } catch { /* Server-side reset works even when local storage is unavailable. */ }
+    }, "Голоса отменены. Можно проголосовать заново.");
+    if (reset) window.location.hash = "";
+  }
   async function formAction(event, path, message) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -220,7 +237,7 @@ function App() {
   const root = state?.user.role === "root";
   const participants = users.filter(user => user.role !== "root");
   const participantLimitReached = participants.length >= 15;
-  const catalogLocked = users.some(user => user.votes_count > 0);
+  const catalogLocked = state?.catalogLocked ?? users.some(user => user.votes_count > 0);
   return (
     <>
       <HolidayDecor />
@@ -251,12 +268,8 @@ function App() {
         ) : !state ? (
           <div className="login-layout">
             <section className="intro">
-              <span className="eyebrow">СНЕГ ЗА ОКНОМ. МОЗГОМАНИЯ РЯДОМ.</span>
-              <h1>
-                Каждый достоин
-                <br />
-                <em>своей звезды.</em>
-              </h1>
+              <span className="eyebrow login-intro-eyebrow">Скоро закончится 2026 год. Спасибо Вам за работу!</span>
+              <h1>Каждый из вас — часть нашей МозгоМанской семьи!</h1>
               <p className="login-intro-copy">
                 Выбираем тех, кто делает Мозгоманию особенной.
                 <br />
@@ -270,7 +283,7 @@ function App() {
             <form className="panel login" onSubmit={login}>
               <LoginDecor />
               <span className="eyebrow">МОЗГОМАНИЯ · НОВЫЙ ГОД</span>
-              <h2>С праздником, свои!</h2>
+              <h2>С праздником, команда!</h2>
               <Field
                 label="Логин"
                 name="login"
@@ -292,7 +305,7 @@ function App() {
             </form>
           </div>
         ) : page === "profile" ? (
-          <ProfilePage state={state} busy={busy} onLogout={logout} snowEnabled={snowEnabled} onSnowChange={setSnowEnabled} />
+          <ProfilePage state={state} busy={busy} onLogout={logout} onResetVotes={resetVotes} snowEnabled={snowEnabled} onSnowChange={setSnowEnabled} />
         ) : (
           <>
             {root ? (

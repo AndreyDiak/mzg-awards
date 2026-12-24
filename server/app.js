@@ -66,10 +66,10 @@ export function allowedOrigin(origin, host, configured) {
   }
 }
 async function editableCatalog(client) {
-  await client.query("SELECT id FROM event_settings WHERE id = 1 FOR UPDATE");
+  const { rows: [settings] } = await client.query("SELECT catalog_locked FROM event_settings WHERE id = 1 FOR UPDATE");
   const votes = await client.query("SELECT 1 FROM votes LIMIT 1");
   requireValue(
-    !votes.rowCount,
+    !settings.catalog_locked && !votes.rowCount,
     "После первого голоса состав номинаций и участников зафиксирован.",
     409,
   );
@@ -208,12 +208,29 @@ export async function createApp(
       "SELECT nomination_id, candidate_id, array_remove(ARRAY[candidate_id, second_candidate_id, third_candidate_id], NULL) AS ranking FROM votes WHERE user_id = $1 ORDER BY nomination_id",
       [req.user.id],
     );
+    const { rows: [settings] } = await pool.query("SELECT catalog_locked FROM event_settings WHERE id = 1");
     res.json({
       user: publicUser(req.user),
       votingOpen: true,
+      voteResetUsed: Boolean(req.user.vote_reset_used),
+      catalogLocked: settings.catalog_locked,
       nominations,
       votes,
     });
+  });
+  app.post("/api/votes/reset", async (req, res) => {
+    requireValue(req.user.role === "voter", "Сброс доступен только голосующим участникам.", 403);
+    await transaction(pool, async client => {
+      await client.query("SELECT id FROM event_settings WHERE id = 1 FOR UPDATE");
+      const { rows: [user] } = await client.query("SELECT active, vote_reset_used FROM users WHERE id = $1 FOR UPDATE", [req.user.id]);
+      requireValue(user?.active, "Аккаунт отключён или удалён.", 403);
+      requireValue(!user.vote_reset_used, "Повторное голосование уже использовано. Сброс доступен только один раз.", 409);
+      const removed = await client.query("DELETE FROM votes WHERE user_id = $1", [req.user.id]);
+      requireValue(removed.rowCount > 0, "Пока нет голосов для отмены.", 409);
+      await client.query("UPDATE users SET vote_reset_used = true WHERE id = $1", [req.user.id]);
+      await client.query("UPDATE event_settings SET catalog_locked = true WHERE id = 1");
+    });
+    res.json({ ok: true });
   });
   app.post("/api/votes", async (req, res) => {
     requireValue(
@@ -256,6 +273,7 @@ export async function createApp(
         "Голос уже принят. Изменить его нельзя.",
         409,
       );
+      await client.query("UPDATE event_settings SET catalog_locked = true WHERE id = 1");
     });
     res.status(201).json({ ok: true });
   });

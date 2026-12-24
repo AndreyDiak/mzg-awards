@@ -13,6 +13,8 @@
 .bauble-violet .login-bauble-ball { background: radial-gradient(circle at 30% 25%, #f3e2ff 0, #b49bd0 25%, #725b9a 66%, #3c3259 100%); }
 .login .field input { min-height: 56px; padding: 14px 16px; font-family: "Golos Text", sans-serif; font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: .025em; color: #fff5e8; border-color: #c6a9f54d; border-radius: 12px; background: linear-gradient(140deg, #211b31, #292136); }
 .login .field input:focus { border-color: #e8c98a; box-shadow: 0 0 0 3px #e8c98a18; }
+.login-layout .intro .login-intro-eyebrow { color: #c6a9f5; font-size: 12px; line-height: 1.5; letter-spacing: .025em; text-transform: none; }
+.login-layout .intro h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .login-layout .login-intro-copy, .login-layout .intro .holiday-scene { display: none; }
   .login.login { padding-top: 76px; }
