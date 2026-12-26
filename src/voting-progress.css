@@ -1,0 +1,17 @@
+.admin-voting-progress { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; padding: 20px 24px; }
+.admin-voting-progress > div:first-child { flex: 1; min-width: 0; }
+.admin-voting-progress h2 { margin: 6px 0 4px; font-size: 22px; }
+.admin-voting-progress h2 strong { color: #e8c98a; font-weight: 500; font-variant-numeric: tabular-nums; }
+.admin-voting-progress p { margin: 0; font-size: 12px; color: var(--muted); }
+.admin-voting-progress-meter { display: flex; align-items: center; gap: 12px; flex: 0 1 240px; }
+.admin-voting-progress-meter progress { flex: 1; height: 8px; border-radius: 100px; }
+.admin-voting-progress-meter progress::-webkit-progress-value { background: linear-gradient(90deg, #b499d3, #e8c98a); }
+.admin-voting-progress-meter progress::-moz-progress-bar { background: linear-gradient(90deg, #b499d3, #e8c98a); }
+.admin-voting-progress-meter span { min-width: 44px; text-align: right; font-size: 13px; color: #e8c98a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.user-vote-status { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+.user-vote-status.is-complete { color: #b9e5c4; }
+.user-vote-status.is-partial { color: #e8c98a; }
+@media (max-width: 700px) {
+  .admin-voting-progress { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px 20px; }
+  .admin-voting-progress-meter { flex-basis: auto; }
+}

@@ -14,6 +14,8 @@ import { HolidayDecor, HolidayTree, FestiveGarland, LoginDecor } from "./Holiday
 import { RANK_POINTS } from "../shared/voting-rules.js";
 import { ProfilePage } from "./ProfilePage.jsx";
 import { Snowfall, useSnowfallPreference } from "./Snowfall.jsx";
+import { AdminVotingProgress } from "./AdminVotingProgress.jsx";
+import { voterVoteStatus } from "./voting-progress.js";
 
 async function api(path, body, method = "POST") {
   const response = await fetch(
@@ -52,6 +54,17 @@ function Field({ label, ...props }) {
       <input {...props} />
     </label>
   );
+}
+function VoterVoteStatus({ user, nominationCount }) {
+  const status = voterVoteStatus(user, nominationCount);
+  const label = status.state === "complete"
+    ? `✓ Проголосовал полностью · ${status.count} из ${status.total}`
+    : status.state === "partial"
+      ? `Голосует: ${status.count} из ${status.total}`
+      : status.state === "waiting"
+        ? "Номинаций пока нет"
+        : "Ещё не голосовал";
+  return <small className={`user-vote-status is-${status.state}`}>{label}</small>;
 }
 function Empty({ title, children }) {
   return (
@@ -130,12 +143,18 @@ function App() {
     if (state?.user.role !== "root") return;
     let cancelled = false;
     let refreshing = false;
-    async function updateLeaders() {
+    async function updateAdminData() {
       if (document.hidden || refreshing) return;
       refreshing = true;
       try {
-        const nextResults = await api("/admin/results");
-        if (!cancelled) setResults(nextResults);
+        const [nextUsers, nextResults] = await Promise.all([
+          api("/admin/users"),
+          api("/admin/results"),
+        ]);
+        if (!cancelled) {
+          setUsers(nextUsers);
+          setResults(nextResults);
+        }
       } catch (error) {
         if (!cancelled) {
           if (error.status === 401) setState(null);
@@ -143,9 +162,9 @@ function App() {
         }
       } finally { refreshing = false; }
     }
-    const timer = setInterval(updateLeaders, 15000);
-    document.addEventListener("visibilitychange", updateLeaders);
-    return () => { cancelled = true; clearInterval(timer); document.removeEventListener("visibilitychange", updateLeaders); };
+    const timer = setInterval(updateAdminData, 15000);
+    document.addEventListener("visibilitychange", updateAdminData);
+    return () => { cancelled = true; clearInterval(timer); document.removeEventListener("visibilitychange", updateAdminData); };
   }, [state?.user.role]);
   async function refresh() {
     const next = await api("/state");
@@ -333,6 +352,7 @@ function App() {
                     ))}
                   </nav>
                 </div>
+                <AdminVotingProgress users={users} nominationCount={state.nominations.length} />
                 {tab === "users" && (
                     <section className="panel team-panel">
                       <div className="team-heading">
@@ -354,6 +374,7 @@ function App() {
                                 <small>
                                   @{user.login}
                                 </small>
+                                <VoterVoteStatus user={user} nominationCount={state.nominations.length} />
                                 <UserPassword user={user} disabled={busy} request={api} onChanged={refresh} />
                               </div>
                               <button type="button" className="secondary user-photo-action" disabled={busy}
